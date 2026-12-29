@@ -92,7 +92,9 @@ namespace SquareCat.Core
         {
             var noise = _noise[index];
             var home = new V3(
-                PhotoCenter.X + (_cells[index].U - 0.5f) * PhotoSize, PhotoCenter.Y + (_cells[index].V - 0.5f) * PhotoSize, 0f);
+                PhotoCenter.X + (_cells[index].U - 0.5f) * PhotoSize,
+                PhotoCenter.Y + (_cells[index].V - 0.5f) * PhotoSize,
+                0f);
             float near = (home - PhotoCenter).Length / PhotoSize; // 가운데 조각부터 움직인다.
             var popped = home + new V3(noise.X * 0.12f, noise.Y * 0.12f, -0.75f - noise.Z * 0.35f);
 
@@ -115,7 +117,8 @@ namespace SquareCat.Core
                     {
                         float t = Smooth(Progress * 2.2f);
                         var target = Lump + Spin(new V3(noise.X * 0.42f, noise.Y * 0.5f, noise.Z * 0.4f), 300f);
-                        return new BeamPiece(target + noise * (1.8f * t), CellSize * 1.4f * (1f - t), 40f * noise.X + 200f * t);
+                        return new BeamPiece(
+                        target + noise * (1.8f * t), CellSize * 1.4f * (1f - t), 40f * noise.X + 200f * t);
                     }
                 default:
                     return default;
@@ -179,8 +182,8 @@ namespace SquareCat.Core
         private static bool TryAverage(
             PixelGrid<byte> alpha, Func<int, int, Rgb> colorAt, int column, int row, out Rgb color)
         {
-            int left = column * alpha.Width / GridSize, right = Math.Max(left + 1, (column + 1) * alpha.Width / GridSize);
-            int bottom = row * alpha.Height / GridSize, top = Math.Max(bottom + 1, (row + 1) * alpha.Height / GridSize);
+            int left = column * alpha.Width / GridSize, right = (column + 1) * alpha.Width / GridSize;
+            int bottom = row * alpha.Height / GridSize, top = (row + 1) * alpha.Height / GridSize;
             float r = 0f, g = 0f, b = 0f, weight = 0f;
             for (int y = bottom; y < top; y++)
                 for (int x = left; x < right; x++)
