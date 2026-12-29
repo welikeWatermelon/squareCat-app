@@ -9,7 +9,7 @@ namespace SquareCat.Tests
 {
     public class ParkPlayTests
     {
-        private GameObject _camera, _root;
+        private GameObject _camera, _sun, _root;
         private Material _surface;
         private ParkController _park;
 
@@ -17,10 +17,11 @@ namespace SquareCat.Tests
         public IEnumerator SetUp()
         {
             _camera = new GameObject("TestCamera");
+            _sun = new GameObject("TestSun");
             _root = new GameObject("Park");
             _surface = Surfaces.CreateDefault();
             _park = _root.AddComponent<ParkController>();
-            _park.Init(_surface, _camera.AddComponent<Camera>(), 7);
+            _park.Init(_surface, _surface, _camera.AddComponent<Camera>(), _sun.AddComponent<Light>(), 7);
             for (int i = 0; i < 5; i++) _park.AddSample();
             yield return null;
             yield return null;
@@ -31,6 +32,7 @@ namespace SquareCat.Tests
         {
             Object.Destroy(_root);
             Object.Destroy(_camera);
+            Object.Destroy(_sun);
             Object.Destroy(_surface);
             yield return null;
         }
