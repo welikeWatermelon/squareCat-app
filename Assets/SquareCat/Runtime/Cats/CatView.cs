@@ -115,7 +115,7 @@ namespace SquareCat
 
         private static Mesh GetMesh(PartSpec spec)
         {
-            var key = (spec.Part, spec.Size, spec.TopScale);
+            var key = (spec.Part, spec.Size, spec.TopWidth);
             // Play를 다시 눌렀을 때 이미 지워진 메시가 남아 있을 수 있어 null도 확인한다.
             if (Meshes.TryGetValue(key, out var cached) && cached != null) return cached;
 

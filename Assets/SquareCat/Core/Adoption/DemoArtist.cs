@@ -10,7 +10,8 @@ namespace SquareCat.Core
     {
         public const int FaceSize = 128;
 
-        private static readonly Rgb Dark = new Rgb(0x33292A), White = new Rgb(0xF8F3EA), Nose = new Rgb(0xD98F88);
+        private static readonly Rgb Dark = new Rgb(0x33292A), White = new Rgb(0xF8F3EA);
+        private static readonly Lid[] Lids = { Lid.Frown, Lid.Sharp, Lid.Round, Lid.Sleepy, Lid.Droopy };
         private static readonly string[] Patterns = { "solid", "tabby", "tuxedo", "calico" };
         private static readonly string[] Ears = { "pointy", "folded", "tippedLeft", "pointy" };
         private static readonly string[] Heads = { "normal", "wide", "narrow" };
@@ -43,14 +44,15 @@ namespace SquareCat.Core
             var random = new Random(seed);
             var paint = CatAppearance.ToPaint(traits, null);
             var iris = new Rgb(new[] { 0x9FB34A, 0xD9A233, 0x6FA7B8 }[random.Next(3)]);
-            float eyeX = 0.42f + (float)random.NextDouble() * 0.08f, eyeSize = 0.17f + (float)random.NextDouble() * 0.05f;
+            var lid = Pick(random, Lids);
 
             var rgba = new byte[FaceSize * FaceSize * 4];
             for (int y = 0; y < FaceSize; y++)
                 for (int x = 0; x < FaceSize; x++)
                 {
                     float a = (x + 0.5f) / FaceSize * 2f - 1f, b = 1f - (y + 0.5f) / FaceSize * 2f;
-                    var color = ColorAt(paint, iris, a, b, eyeX, eyeSize);
+                    var color = FaceSketch.ColorAt(a * FaceSketch.HalfWidth, b * FaceSketch.HalfWidth, iris, lid)
+                        ?? CoatAt(paint, a, b);
                     int i = (y * FaceSize + x) * 4;
                     rgba[i] = color.R;
                     rgba[i + 1] = color.G;
@@ -60,16 +62,10 @@ namespace SquareCat.Core
             return rgba;
         }
 
-        private static Rgb ColorAt(CatPaint paint, Rgb iris, float a, float b, float eyeX, float eyeSize)
+        private static Rgb CoatAt(CatPaint paint, float a, float b)
         {
-            float side = Math.Abs(a), eye = Oval(side - eyeX, b - 0.02f, eyeSize, eyeSize);
-            if (eye < 0.35f && Oval(side - eyeX, b - 0.02f, eyeSize * 0.45f, eyeSize * 0.85f) < 1f) return Dark;
-            if (eye < 1f) return iris;
-            if (eye < 1.45f) return Dark;
-            if (Oval(a, b + 0.30f, 0.10f, 0.06f) < 1f) return Nose;
-            if (side < 0.22f && Math.Abs(b + 0.42f + (float)Math.Cos(side * 14f) * 0.03f) < 0.022f) return Dark;
-            if (Oval(a, b + 0.45f, 0.40f, 0.24f) < 1f) return Rgb.Mix(paint.Base, White, 0.8f);
-
+            float side = Math.Abs(a);
+            if (b < -0.18f && side < 0.36f - (b + 0.18f) * 0.2f) return Rgb.Mix(paint.Base, White, 0.85f); // 주둥이
             switch (paint.Pattern)
             {
                 case Pattern.Tabby:
@@ -82,9 +78,6 @@ namespace SquareCat.Core
                     return paint.Base;
             }
         }
-
-        private static float Oval(float x, float y, float width, float height) =>
-            x * x / (width * width) + y * y / (height * height);
 
         private static T Pick<T>(Random random, T[] items) => items[random.Next(items.Length)];
 

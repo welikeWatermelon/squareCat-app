@@ -29,8 +29,9 @@ namespace SquareCat.Core
                         var d = p - inner;
                         var normal = d.Length > 1e-6f ? d * (1f / d.Length) : frame.Normal;
                         var pos = inner + normal * r;
-                        float taper = 1f + (spec.TopScale - 1f) * (pos.Y / half.Y + 1f) * 0.5f;
-                        mesh.Positions.Add(new V3(pos.X * taper, pos.Y, pos.Z * taper));
+                        float up = (pos.Y / half.Y + 1f) * 0.5f;
+                        mesh.Positions.Add(new V3(
+                            pos.X * (1f + (spec.TopWidth - 1f) * up), pos.Y, pos.Z * (1f + (spec.TopDepth - 1f) * up)));
                         mesh.Normals.Add(normal);
                         mesh.U.Add(uv.X + (a + 1f) * 0.5f * uv.W);
                         mesh.V.Add(uv.Y + (b + 1f) * 0.5f * uv.H);
