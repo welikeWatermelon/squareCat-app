@@ -9,11 +9,8 @@ namespace SquareCat.Tests
     {
         private static ParkSimulation NewPark(int cats, int seed = 7)
         {
-            var park = new ParkSimulation(3f, 4f, seed);
-            park.Obstacles.Add(new Obstacle(-2.4f, 3.5f, 0.32f));
-            park.Obstacles.Add(new Obstacle(2.3f, 3.3f, 0.32f));
-            park.Obstacles.Add(new Obstacle(-2.4f, -1.4f, 0.34f));
-            park.Obstacles.Add(new Obstacle(2.5f, 0.2f, 0.34f));
+            var park = new ParkSimulation(ParkLayout.WalkArea, ParkLayout.CatScale, seed);
+            park.Obstacles.AddRange(ParkLayout.Obstacles);
             for (int i = 0; i < cats; i++)
                 park.AddCat((BodyType)(i % 3), CatPaint.Presets[i % CatPaint.Presets.Length],
                     CatLook.Presets[i % CatLook.Presets.Length]);
@@ -47,8 +44,8 @@ namespace SquareCat.Tests
                 park.Tick(1f / 30f);
                 foreach (var c in park.Cats)
                 {
-                    Assert.That(Math.Abs(c.X), Is.LessThanOrEqualTo(3f));
-                    Assert.That(Math.Abs(c.Z), Is.LessThanOrEqualTo(4f));
+                    Assert.That(c.X, Is.InRange(park.Area.Left, park.Area.Right));
+                    Assert.That(c.Z, Is.InRange(park.Area.Front, park.Area.Back));
                     foreach (var o in park.Obstacles)
                         Assert.That(Distance(c.X, c.Z, o.X, o.Z), Is.GreaterThan(o.Radius + 0.1f));
                 }
@@ -79,7 +76,7 @@ namespace SquareCat.Tests
             var park = NewPark(3);
             var cat = park.Cats[0];
             while (cat.State != CatState.Walk) park.Tick(1f / 60f);
-            park.Touch(cat, 0f, -20f);
+            park.Touch(cat);
             Assert.That(cat.State, Is.EqualTo(CatState.React));
 
             float x = cat.X, z = cat.Z, highest = 0f;
@@ -108,7 +105,7 @@ namespace SquareCat.Tests
             var last = park.Cats.Select(c => c.Pose).ToArray();
             for (int f = 0; f < 60 * 120; f++)
             {
-                if (f % 400 == 0) park.Touch(park.Cats[f / 400 % 5], 0f, -20f);
+                if (f % 400 == 0) park.Touch(park.Cats[f / 400 % 5]);
                 park.Tick(1f / 60f);
                 for (int i = 0; i < 5; i++)
                 {
@@ -149,13 +146,13 @@ namespace SquareCat.Tests
         {
             var park = NewPark(8);
             var cat = park.Cats[3];
-            park.DropIn(cat, 0f, -10f);
+            park.DropIn(cat, ParkLayout.ArrivalX, ParkLayout.ArrivalZ);
             Assert.That(cat.Pose.Lift, Is.GreaterThan(5f));
 
             float x = cat.X, z = cat.Z;
-            for (int f = 0; f < 60; f++)
+            for (int f = 0; f < 47; f++)
             {
-                park.Touch(cat, 0f, 0f); // 떨어지는 동안 눌러도 끝까지 떨어진다.
+                park.Touch(cat); // 떨어지는 동안 눌러도 끝까지 떨어진다.
                 park.Tick(1f / 60f);
             }
             Assert.That(cat.Pose.Lift, Is.LessThan(0.1f));

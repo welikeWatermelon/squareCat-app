@@ -12,19 +12,25 @@ namespace SquareCat.Core
     {
         private const float TurnSpeed = 2.6f;       // 라디안/초
         private const float ArriveDistance = 0.25f;
-        private const float GiveUpSeconds = 12f;    // 길이 막히면 다른 곳을 고른다.
+        private const float GiveUpSeconds = 2f;     // 이만큼 가까워지지 못하면 다른 곳을 고른다.
         private const float MaxStep = 0.05f;
 
-        public readonly float HalfWidth, HalfDepth;
+        private const float SitChance = 0.4f;
+        private const float RestingLookUp = 15f;    // 위에서 내려다보는 카메라에 얼굴이 보이게 한다.
+
+        public readonly ParkArea Area;
+
+        /// <summary>공원에서 고양이를 그리는 크기 배율. 몸 크기와 걷는 속도에 함께 곱한다.</summary>
+        public readonly float CatScale;
         public readonly List<Cat> Cats = new List<Cat>();
         public readonly List<Obstacle> Obstacles = new List<Obstacle>();
         private readonly Random _random;
         private int _nextId = 1;
 
-        public ParkSimulation(float halfWidth, float halfDepth, int seed)
+        public ParkSimulation(ParkArea area, float catScale, int seed)
         {
-            HalfWidth = halfWidth;
-            HalfDepth = halfDepth;
+            Area = area;
+            CatScale = catScale;
             _random = new Random(seed);
         }
 
@@ -33,6 +39,7 @@ namespace SquareCat.Core
             var cat = new Cat { Id = _nextId++, Body = CatBody.Create(body, look), Paint = paint, Look = look };
             PickFreePoint(cat, out cat.X, out cat.Z);
             cat.Heading = Range(-(float)Math.PI, (float)Math.PI);
+            cat.LookUp = RestingLookUp;
             cat.Age = Range(0f, 10f); // 모두 같은 박자로 숨 쉬지 않게 어긋나게 한다.
             Rest(cat, 0.1f, 1.2f);
             Cats.Add(cat);
@@ -41,21 +48,20 @@ namespace SquareCat.Core
 
         public void RemoveCat(Cat cat) => Cats.Remove(cat);
 
-        /// <summary>새로 입양한 고양이가 공원 앞쪽 가운데로 떨어진다. faceX, faceZ는 바라볼 곳(카메라 위치).</summary>
-        public void DropIn(Cat cat, float faceX, float faceZ)
+        /// <summary>고양이가 (x, z)로 떨어져서 카메라(-Z)를 바라본다.</summary>
+        public void DropIn(Cat cat, float x, float z)
         {
-            cat.X = 0f;
-            cat.Z = -HalfDepth * 0.3f;
-            cat.Heading = (float)Math.Atan2(faceX - cat.X, faceZ - cat.Z);
+            cat.X = x;
+            cat.Z = z;
+            cat.Heading = (float)Math.PI;
             cat.WalkBlend = 0f;
             Enter(cat, CatState.Arrive);
         }
 
-        /// <summary>터치 반응. faceX, faceZ는 돌아볼 곳(카메라 위치).</summary>
-        public void Touch(Cat cat, float faceX, float faceZ)
+        /// <summary>터치 반응. 카메라(-Z) 쪽으로 돌아본다. 떨어지거나 이미 반응하는 중이면 무시한다.</summary>
+        public void Touch(Cat cat)
         {
-            if (cat.State == CatState.Arrive) return; // 떨어지는 도중에 바닥으로 순간이동하지 않게 한다.
-            cat.FaceHeading = (float)Math.Atan2(faceX - cat.X, faceZ - cat.Z);
+            if (IsPinned(cat)) return;
             Enter(cat, CatState.React);
         }
 
@@ -78,6 +84,8 @@ namespace SquareCat.Core
             cat.Age += dt;
             float blendTarget = cat.State == CatState.Walk ? 1f : 0f;
             cat.WalkBlend = Toward(cat.WalkBlend, blendTarget, dt * 5f);
+            bool sits = cat.State == CatState.Idle && cat.WantsToSit;
+            cat.SitBlend = Toward(cat.SitBlend, sits ? 1f : 0f, dt * 3f);
 
             switch (cat.State)
             {
@@ -86,27 +94,35 @@ namespace SquareCat.Core
                     {
                         PickFreePoint(cat, out cat.TargetX, out cat.TargetZ);
                         Enter(cat, CatState.Walk);
+                        cat.NearestToTarget = float.MaxValue;
+                        cat.NoProgressTime = 0f;
                     }
                     break;
 
                 case CatState.Walk:
                     float dx = cat.TargetX - cat.X, dz = cat.TargetZ - cat.Z;
-                    if (dx * dx + dz * dz < ArriveDistance * ArriveDistance || cat.StateTime > GiveUpSeconds)
+                    float left = (float)Math.Sqrt(dx * dx + dz * dz);
+                    if (left < ArriveDistance)
                     {
-                        Rest(cat, 0.8f, 3f);
+                        Rest(cat, 1.5f, 5f);
+                        break;
+                    }
+                    if (IsBlocked(cat, left, dt))
+                    {
+                        Rest(cat, 0.2f, 0.8f);
                         break;
                     }
                     float off = TurnTo(cat, (float)Math.Atan2(dx, dz), TurnSpeed * dt);
                     // 많이 돌아야 하면 천천히 걸어서 제자리를 빙빙 도는 걸 막는다.
                     float slow = Math.Max(0.15f, (float)Math.Cos(Math.Min(Math.Abs(off), Math.PI / 2)));
-                    float distance = cat.Body.WalkSpeed * cat.WalkBlend * slow * dt;
+                    float distance = cat.Body.WalkSpeed * CatScale * cat.WalkBlend * (1f - cat.SitBlend) * slow * dt;
                     cat.X += (float)Math.Sin(cat.Heading) * distance;
                     cat.Z += (float)Math.Cos(cat.Heading) * distance;
-                    cat.WalkPhase += distance / cat.Body.StrideLength;
+                    cat.WalkPhase += distance / (cat.Body.StrideLength * CatScale);
                     break;
 
                 case CatState.React:
-                    TurnTo(cat, cat.FaceHeading, 9f * dt);
+                    TurnTo(cat, (float)Math.PI, 9f * dt);
                     if (cat.StateTime >= CatPose.ReactSeconds) Rest(cat, 0.5f, 1.5f);
                     break;
 
@@ -116,6 +132,19 @@ namespace SquareCat.Core
             }
         }
 
+        /// <summary>소품이나 다른 고양이에 막혀서 갈 곳에 가까워지지 못하고 있는지.</summary>
+        private static bool IsBlocked(Cat cat, float distanceLeft, float dt)
+        {
+            if (distanceLeft < cat.NearestToTarget - 0.1f)
+            {
+                cat.NearestToTarget = distanceLeft;
+                cat.NoProgressTime = 0f;
+                return false;
+            }
+            cat.NoProgressTime += dt;
+            return cat.NoProgressTime > GiveUpSeconds;
+        }
+
         /// <summary>고양이끼리, 나무와, 공원 밖으로 겹치지 않게 위치를 밀어낸다.</summary>
         private void KeepApart()
         {
@@ -123,7 +152,7 @@ namespace SquareCat.Core
                 for (int j = i + 1; j < Cats.Count; j++)
                 {
                     Cat a = Cats[i], b = Cats[j];
-                    float min = a.Body.Radius + b.Body.Radius, dx = b.X - a.X, dz = b.Z - a.Z;
+                    float min = RadiusOf(a) + RadiusOf(b), dx = b.X - a.X, dz = b.Z - a.Z;
                     float d = (float)Math.Sqrt(dx * dx + dz * dz);
                     if (d >= min) continue;
                     if (d < 1e-4f) { dx = 1f; dz = 0f; d = 1f; min += 1f; }
@@ -138,7 +167,7 @@ namespace SquareCat.Core
             {
                 foreach (var o in Obstacles)
                 {
-                    float min = o.Radius + cat.Body.Radius, dx = cat.X - o.X, dz = cat.Z - o.Z;
+                    float min = o.Radius + cat.Body.FootRadius * CatScale, dx = cat.X - o.X, dz = cat.Z - o.Z;
                     float d = (float)Math.Sqrt(dx * dx + dz * dz);
                     if (d >= min) continue;
                     if (d < 1e-4f) { dx = 1f; dz = 0f; d = 1f; }
@@ -147,20 +176,18 @@ namespace SquareCat.Core
                     cat.X = o.X + dx * k - dz / d * 0.004f;
                     cat.Z = o.Z + dz * k + dx / d * 0.004f;
                 }
-                float r = cat.Body.Radius;
-                cat.X = Clamp(cat.X, -HalfWidth + r, HalfWidth - r);
-                cat.Z = Clamp(cat.Z, -HalfDepth + r, HalfDepth - r);
+                cat.X = Clamp(cat.X, Area.Left, Area.Right);
+                cat.Z = Clamp(cat.Z, Area.Front, Area.Back);
             }
         }
 
         private void PickFreePoint(Cat cat, out float x, out float z)
         {
-            float r = cat.Body.Radius;
             x = z = 0f;
             for (int attempt = 0; attempt < 30; attempt++)
             {
-                x = Range(-HalfWidth + r, HalfWidth - r);
-                z = Range(-HalfDepth + r, HalfDepth - r);
+                x = Range(Area.Left, Area.Right);
+                z = Range(Area.Front, Area.Back);
                 if (IsFree(cat, x, z)) return;
             }
         }
@@ -168,17 +195,20 @@ namespace SquareCat.Core
         private bool IsFree(Cat self, float x, float z)
         {
             foreach (var o in Obstacles)
-                if (Closer(x - o.X, z - o.Z, o.Radius + self.Body.Radius + 0.1f)) return false;
+                if (Closer(x - o.X, z - o.Z, o.Radius + self.Body.FootRadius * CatScale + 0.1f)) return false;
             foreach (var c in Cats)
-                if (c != self && Closer(x - c.X, z - c.Z, c.Body.Radius + self.Body.Radius)) return false;
+                if (c != self && Closer(x - c.X, z - c.Z, RadiusOf(c) + RadiusOf(self))) return false;
             return true;
         }
 
         private void Rest(Cat cat, float min, float max)
         {
             cat.Wait = Range(min, max);
+            cat.WantsToSit = cat.Wait > 1.5f && Range(0f, 1f) < SitChance;
             Enter(cat, CatState.Idle);
         }
+
+        private float RadiusOf(Cat cat) => cat.Body.Radius * CatScale;
 
         private static bool IsPinned(Cat cat) => cat.State == CatState.React || cat.State == CatState.Arrive;
 
