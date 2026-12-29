@@ -11,6 +11,6 @@ namespace SquareCat.Core
         /// <param name="photo">촬영 정보가 들어 있지 않은 JPEG.</param>
         Task<AdoptionResult> AdoptAsync(byte[] photo);
 
-        Task<int> GetRemainingAsync();
+        Task<AdoptionQuota> GetQuotaAsync();
     }
 }

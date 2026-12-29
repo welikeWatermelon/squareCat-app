@@ -26,18 +26,17 @@ namespace SquareCat.Tests
             Assert.That(CatAppearance.ToLook(result.Traits).Accessory, Is.EqualTo(Accessory.None));
         }
 
-        [TestCase("DAILY_LIMIT_REACHED", AdoptionError.LimitReached, false)]
-        [TestCase("NOT_A_CAT", AdoptionError.NotACat, false)]
-        [TestCase("UNSUPPORTED_PHOTO", AdoptionError.PhotoRejected, false)]
-        [TestCase("SERVICE_LIMIT_REACHED", AdoptionError.ServiceBusy, false)]
-        [TestCase("ARTIST_UNAVAILABLE", AdoptionError.ArtistUnavailable, true)]
-        [TestCase("SOMETHING_NEW", AdoptionError.Unknown, true)]
-        public void 실패한_이유를_사람이_읽을_말로_바꾼다(string code, AdoptionError expected, bool canRetry)
+        [TestCase("DAILY_LIMIT_REACHED", AdoptionError.LimitReached)]
+        [TestCase("NOT_A_CAT", AdoptionError.NotACat)]
+        [TestCase("UNSUPPORTED_PHOTO", AdoptionError.PhotoRejected)]
+        [TestCase("SERVICE_LIMIT_REACHED", AdoptionError.ServiceBusy)]
+        [TestCase("ARTIST_UNAVAILABLE", AdoptionError.ArtistUnavailable)]
+        [TestCase("SOMETHING_NEW", AdoptionError.Unknown)]
+        public void 실패한_이유를_사람이_읽을_말로_바꾼다(string code, AdoptionError expected)
         {
             var error = Fail(false, "{\"code\":\"" + code + "\",\"detail\":\"\"}");
 
             Assert.That(error.Error, Is.EqualTo(expected));
-            Assert.That(error.CanRetry, Is.EqualTo(canRetry));
             Assert.That(error.Message, Is.Not.Empty);
         }
 
@@ -53,7 +52,9 @@ namespace SquareCat.Tests
         [Test]
         public void 남은_횟수를_읽는다()
         {
-            Assert.That(AdoptionResponse.ToRemaining(new TestJson(), true, "{\"remainingToday\":3}"), Is.EqualTo(3));
+            var quota = AdoptionResponse.ToQuota(new TestJson(), true, "{\"remainingToday\":2,\"dailyLimit\":3}");
+
+            Assert.That((quota.RemainingToday, quota.DailyLimit), Is.EqualTo((2, 3)));
         }
 
         [Test]

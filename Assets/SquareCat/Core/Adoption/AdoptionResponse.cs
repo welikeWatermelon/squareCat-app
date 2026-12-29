@@ -11,6 +11,7 @@ namespace SquareCat.Core
         public CatTraits look;
         public string faceImage = "";
         public int remainingToday;
+        public int dailyLimit;
         public string code = "";
 
         public static AdoptionResult ToResult(IJson json, bool succeeded, string body)
@@ -26,8 +27,11 @@ namespace SquareCat.Core
             };
         }
 
-        public static int ToRemaining(IJson json, bool succeeded, string body) =>
-            Math.Max(0, Read(json, succeeded, body).remainingToday);
+        public static AdoptionQuota ToQuota(IJson json, bool succeeded, string body)
+        {
+            var response = Read(json, succeeded, body);
+            return new AdoptionQuota(Math.Max(0, response.remainingToday), response.dailyLimit);
+        }
 
         private static AdoptionResponse Read(IJson json, bool succeeded, string body)
         {
