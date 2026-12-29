@@ -39,9 +39,22 @@ namespace SquareCat.Core
             return cat;
         }
 
+        public void RemoveCat(Cat cat) => Cats.Remove(cat);
+
+        /// <summary>새로 입양한 고양이가 공원 앞쪽 가운데로 떨어진다. faceX, faceZ는 바라볼 곳(카메라 위치).</summary>
+        public void DropIn(Cat cat, float faceX, float faceZ)
+        {
+            cat.X = 0f;
+            cat.Z = -HalfDepth * 0.3f;
+            cat.Heading = (float)Math.Atan2(faceX - cat.X, faceZ - cat.Z);
+            cat.WalkBlend = 0f;
+            Enter(cat, CatState.Arrive);
+        }
+
         /// <summary>터치 반응. faceX, faceZ는 돌아볼 곳(카메라 위치).</summary>
         public void Touch(Cat cat, float faceX, float faceZ)
         {
+            if (cat.State == CatState.Arrive) return; // 떨어지는 도중에 바닥으로 순간이동하지 않게 한다.
             cat.FaceHeading = (float)Math.Atan2(faceX - cat.X, faceZ - cat.Z);
             Enter(cat, CatState.React);
         }
@@ -96,6 +109,10 @@ namespace SquareCat.Core
                     TurnTo(cat, cat.FaceHeading, 9f * dt);
                     if (cat.StateTime >= CatPose.ReactSeconds) Rest(cat, 0.5f, 1.5f);
                     break;
+
+                case CatState.Arrive:
+                    if (cat.StateTime >= CatPose.ArriveSeconds) Rest(cat, 0.5f, 1.5f);
+                    break;
             }
         }
 
@@ -110,8 +127,8 @@ namespace SquareCat.Core
                     float d = (float)Math.Sqrt(dx * dx + dz * dz);
                     if (d >= min) continue;
                     if (d < 1e-4f) { dx = 1f; dz = 0f; d = 1f; min += 1f; }
-                    // 반응 중인 고양이는 제자리에 두고 상대만 비켜 준다.
-                    float shareA = a.State == CatState.React ? 0f : b.State == CatState.React ? 1f : 0.5f;
+                    // 반응하거나 떨어지는 고양이는 제자리에 두고 상대만 비켜 준다.
+                    float shareA = IsPinned(a) ? 0f : IsPinned(b) ? 1f : 0.5f;
                     float push = (min - d) / d;
                     a.X -= dx * push * shareA; a.Z -= dz * push * shareA;
                     b.X += dx * push * (1f - shareA); b.Z += dz * push * (1f - shareA);
@@ -162,6 +179,8 @@ namespace SquareCat.Core
             cat.Wait = Range(min, max);
             Enter(cat, CatState.Idle);
         }
+
+        private static bool IsPinned(Cat cat) => cat.State == CatState.React || cat.State == CatState.Arrive;
 
         private static void Enter(Cat cat, CatState state) { cat.State = state; cat.StateTime = 0f; }
 

@@ -143,5 +143,38 @@ namespace SquareCat.Tests
                 Assert.That(a.Cats[i].Z, Is.EqualTo(b.Cats[i].Z));
             }
         }
+
+        [Test]
+        public void 입양한_고양이가_떨어져서_착지한_뒤_돌아다닌다()
+        {
+            var park = NewPark(8);
+            var cat = park.Cats[3];
+            park.DropIn(cat, 0f, -10f);
+            Assert.That(cat.Pose.Lift, Is.GreaterThan(5f));
+
+            float x = cat.X, z = cat.Z;
+            for (int f = 0; f < 60; f++)
+            {
+                park.Touch(cat, 0f, 0f); // 떨어지는 동안 눌러도 끝까지 떨어진다.
+                park.Tick(1f / 60f);
+            }
+            Assert.That(cat.Pose.Lift, Is.LessThan(0.1f));
+            Assert.That(Distance(cat.X, cat.Z, x, z), Is.LessThan(0.05f));
+
+            for (int f = 0; f < 60 * 20; f++) park.Tick(1f / 60f);
+            Assert.That(Distance(cat.X, cat.Z, x, z), Is.GreaterThan(0.1f));
+        }
+
+        [Test]
+        public void 내보낸_고양이는_공원에서_사라진다()
+        {
+            var park = NewPark(3);
+            var gone = park.Cats[1];
+            park.RemoveCat(gone);
+            park.Tick(0.1f);
+
+            Assert.That(park.Cats.Count, Is.EqualTo(2));
+            Assert.That(park.Cats, Has.No.Member(gone));
+        }
     }
 }

@@ -13,6 +13,8 @@ namespace SquareCat.Core
         public float TailPitch, TailRoll;
 
         public const float ReactSeconds = 1.3f;
+        public const float ArriveSeconds = 1.4f;
+        private const float FallSeconds = 0.55f, FallHeight = 7f;
         private const float Tau = (float)(Math.PI * 2);
 
         /// <param name="phase">다리 주기. 1이 한 바퀴.</param>
@@ -71,6 +73,22 @@ namespace SquareCat.Core
                 pose.Stretch -= 0.20f * (1f - rest) * (1f - rest);
                 pose.HeadRoll += 16f * (float)Math.Sin(Math.PI * rest);
             }
+        }
+
+        /// <summary>공원으로 떨어진다. 바닥에 닿으면 납작해졌다가 출렁이며 돌아온다.</summary>
+        public void FallIn(float time)
+        {
+            if (time < FallSeconds)
+            {
+                float t = time / FallSeconds;
+                Lift = FallHeight * (1f - t * t);
+                Stretch = 1f + 0.18f * t;
+                LegFL = LegFR = -35f;
+                LegBL = LegBR = 35f;
+                return;
+            }
+            float after = time - FallSeconds, settle = (float)Math.Exp(-after * 6f);
+            Stretch = 1f - 0.38f * settle * (float)Math.Cos(after * 17f);
         }
 
         public V3 EulerFor(CatPart part)

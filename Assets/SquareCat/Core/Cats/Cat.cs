@@ -20,7 +20,14 @@ namespace SquareCat.Core
 
         internal float TargetX, TargetZ, Wait, FaceHeading;
 
-        public CatPose Pose => CatPose.Evaluate(WalkPhase, WalkBlend, Age,
-            State == CatState.React ? StateTime : -1f);
+        public CatPose Pose
+        {
+            get
+            {
+                var pose = CatPose.Evaluate(WalkPhase, WalkBlend, Age, State == CatState.React ? StateTime : -1f);
+                if (State == CatState.Arrive) pose.FallIn(StateTime);
+                return pose;
+            }
+        }
     }
 }
