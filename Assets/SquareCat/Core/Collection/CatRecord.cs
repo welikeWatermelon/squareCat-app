@@ -20,10 +20,21 @@ namespace SquareCat.Core
 
         public bool IsAdopted => !string.IsNullOrEmpty(AdoptedAt);
 
-        /// <summary>"2026.12.30"처럼 짧게. 읽지 못하면 빈 글자.</summary>
-        public string MetOn =>
-            DateTimeOffset.TryParse(MetAt, CultureInfo.InvariantCulture, DateTimeStyles.None, out var at)
-                ? at.ToString("yyyy.MM.dd", CultureInfo.InvariantCulture)
-                : "";
+        /// <summary>사진에 날짜가 없으면 null.</summary>
+        public DateTimeOffset? MetDate => Parse(MetAt);
+
+        public DateTimeOffset? AdoptedDate => Parse(AdoptedAt);
+
+        /// <summary>목록과 이름표에 보여 줄 만난 곳. 글로 적지 않았으면 위치가 있는지만 알려 준다.</summary>
+        public string PlaceText =>
+            Place.Label.Length > 0 ? Place.Label : Place.HasCoordinates ? Texts.PlaceUnnamed : "";
+
+        internal static string Format(DateTimeOffset date) =>
+            date.ToString("yyyy-MM-ddTHH:mm:sszzz", CultureInfo.InvariantCulture);
+
+        private static DateTimeOffset? Parse(string text) =>
+            DateTimeOffset.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)
+                ? date
+                : (DateTimeOffset?)null;
     }
 }

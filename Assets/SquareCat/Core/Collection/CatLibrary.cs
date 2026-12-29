@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
 
 namespace SquareCat.Core
@@ -8,7 +7,7 @@ namespace SquareCat.Core
     /// <summary>만난 고양이 목록. 바꿀 때마다 바로 저장한다.</summary>
     public sealed class CatLibrary
     {
-        public const int MaxNameLength = 20;
+        public const int MaxNameLength = 10;
 
         private readonly ICatStore _store;
         private readonly Func<DateTimeOffset> _now;
@@ -26,19 +25,23 @@ namespace SquareCat.Core
 
         public IEnumerable<CatRecord> InPark => _cats.Where(cat => cat.IsAdopted);
 
-        public CatRecord Add(string name, CatPlace place, byte[] photo, byte[] cutout)
+        /// <summary>공원에 아직 들어가지 못하고 빔을 기다리는 고양이.</summary>
+        public IEnumerable<CatRecord> Waiting => _cats.Where(cat => !cat.IsAdopted);
+
+        public CatRecord Add(NewCat found)
         {
             var cat = new CatRecord
             {
                 Id = Guid.NewGuid().ToString("N"),
-                Name = CleanName(name),
-                MetAt = Timestamp(),
-                Place = place,
+                Name = Texts.DefaultCatName,
+                MetAt = found.MetDate is DateTimeOffset date ? CatRecord.Format(date) : "",
+                Place = found.Place,
             };
             try
             {
-                _store.SaveImage(cat.Id, CatImage.Photo, photo);
-                _store.SaveImage(cat.Id, CatImage.Cutout, cutout);
+                _store.SaveImage(cat.Id, CatImage.Photo, found.Photo);
+                _store.SaveImage(cat.Id, CatImage.Cutout, found.Cutout);
+                _store.SaveImage(cat.Id, CatImage.Sticker, found.Sticker);
                 Change(() => _cats.Insert(0, cat));
             }
             catch
@@ -49,12 +52,19 @@ namespace SquareCat.Core
             return cat;
         }
 
-        public void Adopt(CatRecord cat, BodyType body, AdoptionResult result)
+        public void Edit(CatRecord cat, string name, CatPlace place, BodyType body)
+        {
+            cat.Name = CleanName(name);
+            cat.Place = place;
+            cat.Body = body;
+            _store.Save(_cats);
+        }
+
+        public void Adopt(CatRecord cat, AdoptionResult result)
         {
             _store.SaveImage(cat.Id, CatImage.Face, result.FaceImage);
-            cat.Body = body;
             cat.Traits = result.Traits;
-            cat.AdoptedAt = Timestamp();
+            cat.AdoptedAt = CatRecord.Format(_now());
             try
             {
                 _store.Save(_cats);
@@ -100,7 +110,5 @@ namespace SquareCat.Core
                 throw;
             }
         }
-
-        private string Timestamp() => _now().ToString("yyyy-MM-ddTHH:mm:sszzz", CultureInfo.InvariantCulture);
     }
 }
