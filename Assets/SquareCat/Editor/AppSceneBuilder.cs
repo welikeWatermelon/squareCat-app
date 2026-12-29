@@ -1,4 +1,5 @@
 using System.IO;
+using System.Linq;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -13,10 +14,14 @@ namespace SquareCat.EditorTools
     {
         private const string Root = "Assets/SquareCat", Folder = Root + "/Generated";
         private const string ScenePath = Folder + "/App.unity", ConfigPath = Folder + "/AppConfig.asset";
-        private const string MaterialPath = Folder + "/CatSurface.mat";
+        private const string SurfacePath = Folder + "/Surface.mat", GlowPath = Folder + "/Glow.mat";
         private const string PanelPath = Folder + "/Panel.asset", ThemePath = Folder + "/Theme.tss";
-        private const string StylePath = Root + "/Runtime/Ui/App.uss";
-        private const string FontPath = Root + "/Runtime/Ui/Fonts/GothicA1-Regular.ttf";
+        private const string UiFolder = Root + "/Runtime/Ui";
+
+        /// <summary>뒤에 있는 것이 앞의 것을 덮어쓴다.</summary>
+        private static readonly string[] Styles = { "Theme", "Components", "Screens" };
+        private static readonly string[] Licenses = { "OFL-Jua", "OFL-NotoSansKR" };
+        private const float Matte = 0.1f;
         private static readonly Vector2Int ReferenceScreen = new Vector2Int(390, 844);
 
         [MenuItem("네모냥이/앱 장면 만들기")]
@@ -33,10 +38,7 @@ namespace SquareCat.EditorTools
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
             var app = new GameObject("App").AddComponent<AppController>();
-            app.Connect(config, NewCamera());
-            NewSun();
-            RenderSettings.ambientMode = AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(0.56f, 0.60f, 0.64f);
+            app.Connect(config, NewCamera(), new GameObject("Sun").AddComponent<Light>());
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
@@ -49,30 +51,23 @@ namespace SquareCat.EditorTools
         private static Camera NewCamera()
         {
             var camera = new GameObject("Main Camera") { tag = "MainCamera" }.AddComponent<Camera>();
-            camera.fieldOfView = 36f;
             camera.clearFlags = CameraClearFlags.SolidColor;
-            camera.backgroundColor = new Color(0.70f, 0.84f, 0.88f);
+            camera.backgroundColor = Color.black;
             return camera;
-        }
-
-        private static void NewSun()
-        {
-            var sun = new GameObject("Sun").AddComponent<Light>();
-            sun.type = LightType.Directional;
-            sun.intensity = 1.3f;
-            sun.color = new Color(1f, 0.96f, 0.88f);
-            sun.shadows = LightShadows.Soft;
-            sun.transform.rotation = Quaternion.Euler(52f, -34f, 0f);
         }
 
         private static AppConfig Config()
         {
             var config = LoadOrCreate<AppConfig>(ConfigPath);
-            config.Connect(
-                SurfaceMaterial(),
-                Panel(),
-                AssetDatabase.LoadAssetAtPath<StyleSheet>(StylePath),
-                AssetDatabase.LoadAssetAtPath<Font>(FontPath));
+            config.Connect(new AppConfig.AppAssets
+            {
+                Surface = SurfaceMaterial(),
+                Glow = LoadOrCreateMaterial(GlowPath, Surfaces.GlowShader),
+                Panel = Panel(),
+                Styles = Styles.Select(name => Load<StyleSheet>($"{UiFolder}/Styles/{name}.uss")).ToArray(),
+                SpareFont = Load<Font>($"{UiFolder}/Fonts/NotoSansKR-Medium.ttf"),
+                Licenses = Licenses.Select(name => Load<TextAsset>($"{UiFolder}/Fonts/{name}.txt")).ToArray(),
+            });
             EditorUtility.SetDirty(config);
             return config;
         }
@@ -93,19 +88,30 @@ namespace SquareCat.EditorTools
             return panel;
         }
 
-        /// <summary>재질을 파일로 저장해 둬야 아이폰 빌드에 셰이더가 함께 들어간다.</summary>
         private static Material SurfaceMaterial()
         {
-            var material = AssetDatabase.LoadAssetAtPath<Material>(MaterialPath);
-            if (material != null) return material;
-
             bool urp = GraphicsSettings.currentRenderPipeline != null;
-            var shader = Shader.Find(urp ? "Universal Render Pipeline/Lit" : "Standard");
-            material = new Material(shader) { color = Color.white };
-            if (material.HasProperty("_Smoothness")) material.SetFloat("_Smoothness", 0.15f); // 무광
-            if (material.HasProperty("_Glossiness")) material.SetFloat("_Glossiness", 0.15f);
-            AssetDatabase.CreateAsset(material, MaterialPath);
+            var material = LoadOrCreateMaterial(SurfacePath, urp ? "Universal Render Pipeline/Lit" : "Standard");
+            foreach (string name in new[] { "_Smoothness", "_Glossiness" })
+                if (material.HasProperty(name)) material.SetFloat(name, Matte);
             return material;
+        }
+
+        /// <summary>재질을 파일로 저장해 둬야 아이폰 빌드에 셰이더가 함께 들어간다.</summary>
+        private static Material LoadOrCreateMaterial(string path, string shader)
+        {
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material != null) return material;
+            material = new Material(Shader.Find(shader)) { color = Color.white };
+            AssetDatabase.CreateAsset(material, path);
+            return material;
+        }
+
+        private static T Load<T>(string path) where T : Object
+        {
+            var asset = AssetDatabase.LoadAssetAtPath<T>(path);
+            if (asset == null) throw new FileNotFoundException("[네모냥이] 파일이 없어요: " + path);
+            return asset;
         }
 
         private static T LoadOrCreate<T>(string path) where T : ScriptableObject
