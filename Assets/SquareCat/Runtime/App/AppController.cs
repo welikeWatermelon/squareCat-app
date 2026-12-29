@@ -1,147 +1,120 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using SquareCat.Core;
 using UnityEngine;
+using UnityEngine.TextCore.Text;
 using UnityEngine.UIElements;
 
 namespace SquareCat
 {
-    /// <summary>앱의 시작점. 필요한 것을 만들어 연결하고, 화면을 바꾼다.</summary>
+    /// <summary>앱의 시작점. 필요한 것을 만들어 연결한다. 화면을 오가는 일은 AppScreens가 맡는다.</summary>
     public sealed class AppController : MonoBehaviour
     {
+        /// <summary>서버는 28초에 그리기를 멈추고 횟수를 돌려준다. 앱은 그 답이 올 때까지 기다린다.</summary>
+        private const float AdoptionPatienceSeconds = 30f;
+
         [SerializeField] private AppConfig _config;
         [SerializeField] private Camera _camera;
+        [SerializeField] private Light _sun;
 
-        private CatLibrary _library;
-        private ParkController _park;
-        private ParkResidents _residents;
-        private IAdoptionClient _adoptions;
-        private IPhotoPicker _picker;
-        private PhotoStudio _studio;
-        private readonly LocationFinder _locations = new LocationFinder();
+        private AppServices _app;
+        private AppRouter _router;
         private VisualElement _root;
-        private AppView _view;
-        private Rect _safeArea;
 
         /// <summary>에디터 메뉴에서 장면을 만들 때 쓴다.</summary>
-        public void Connect(AppConfig config, Camera viewCamera)
+        public void Connect(AppConfig config, Camera viewCamera, Light sun)
         {
             _config = config;
             _camera = viewCamera;
+            _sun = sun;
         }
 
         private async void Start()
         {
             Application.targetFrameRate = 60;
+            _app = CreateServices();
+            _root = CreateRoot();
+            _router = new AppRouter(_root, view => _app.Park.SetVisible(view.ShowsPark));
+            FollowPhoneTheme();
+            new AppScreens(_router, _app).ShowPark();
+            await _app.Desk.RefreshAsync();
+        }
+
+        private void Update() => _router?.Tick();
+
+        /// <summary>다른 앱에서 돌아오면 폰의 밝기 설정이 바뀌어 있을 수 있다.</summary>
+        private void OnApplicationFocus(bool hasFocus)
+        {
+            if (hasFocus && _router != null) FollowPhoneTheme();
+        }
+
+        private void FollowPhoneTheme()
+        {
+            bool isDark = _app.Phone.IsDark;
+            _root.EnableInClassList("theme--dark", isDark);
+            _root.EnableInClassList("root--calm", _app.Phone.IsCalm);
+            _app.Park.SetNight(isDark);
+        }
+
+        private AppServices CreateServices()
+        {
             var json = new UnityJson();
             string folder = Path.Combine(Application.persistentDataPath, "cats");
-            _library = new CatLibrary(new FileCatStore(folder, json), () => DateTimeOffset.Now);
-            _adoptions = _config.ServerUrl.Length > 0
+            var library = new CatLibrary(new FileCatStore(folder, json), () => DateTimeOffset.Now);
+            var client = _config.ServerUrl.Length > 0
                 ? new HttpAdoptionClient(_config.ServerUrl, DeviceId.Get(), json)
                 : (IAdoptionClient)new DemoAdoptionClient();
-            ConnectPhotos();
+            var park = new GameObject("Park").AddComponent<ParkController>();
+            park.Init(_config.Assets.Surface, _config.Assets.Glow, _camera, _sun, Environment.TickCount);
 
-            _park = new GameObject("Park").AddComponent<ParkController>();
-            _park.Init(_config.Surface, _camera, Environment.TickCount);
-            _residents = new ParkResidents(_library, _park);
-
-            BuildScreen();
-            ShowPark();
-            await _residents.MoveInAllAsync();
+            var app = new AppServices
+            {
+                Config = _config,
+                Library = library,
+                Desk = new AdoptionDesk(library, client, TimeSpan.FromSeconds(AdoptionPatienceSeconds)),
+                Park = park,
+                Residents = new ParkResidents(library, park),
+                Locations = new LocationFinder(),
+            };
+            ConnectPhone(app);
+            return app;
         }
 
-        private void Update()
-        {
-            if (_view == null) return;
-            KeepInSafeArea();
-            _view.Tick();
-        }
-
-        private void ConnectPhotos()
+        /// <summary>폰에서만 되는 기능. 에디터에서는 화면을 확인할 수 있게 가짜를 쓴다.</summary>
+        private void ConnectPhone(AppServices app)
         {
 #if UNITY_IOS && !UNITY_EDITOR
             var photos = IosPhotos.Create(transform);
-            _picker = photos;
-            _studio = new PhotoStudio(photos);
+            app.Picker = photos;
+            app.Photos = new PhotoStudio(photos);
+            app.Maps = IosMapPainter.Create(transform);
+            app.Phone = new IosPhoneSettings();
 #else
-            _picker = new EditorPhotoPicker();
-            _studio = new PhotoStudio(new OvalCutoutMaker());
+            app.Picker = new EditorPhotoPicker();
+            app.Photos = new PhotoStudio(new OvalCutoutMaker());
+            app.Maps = new SketchMapPainter();
+            app.Phone = new EditorPhoneSettings(_config);
 #endif
         }
 
-        private void BuildScreen()
+        private VisualElement CreateRoot()
         {
+            var assets = _config.Assets;
+            var panel = Instantiate(assets.Panel); // 파일을 고치지 않게 복사해서 쓴다.
+            var text = ScriptableObject.CreateInstance<PanelTextSettings>();
+#pragma warning disable CS0618 // 새 글자 엔진은 알아서 하지만, 지금 엔진에는 이 설정이 있어야 한다.
+            text.lineBreakingRules.useModernHangulLineBreakingRules = true; // 낱말 가운데에서 줄이 바뀌지 않게 한다.
+#pragma warning restore CS0618
+            // 제목 글꼴에는 자주 쓰는 한글만 있다. 이름은 사용자가 적으므로 없는 글자가 나올 수 있다.
+            text.fallbackFontAssets = new List<FontAsset> { FontAsset.CreateFontAsset(assets.SpareFont) };
+            panel.textSettings = text;
+
             var document = new GameObject("Screen").AddComponent<UIDocument>();
-            document.panelSettings = _config.Panel;
-            _root = document.rootVisualElement;
-            _root.styleSheets.Add(_config.Style);
-            _root.style.unityFontDefinition = FontDefinition.FromFont(_config.Font);
-            _root.With("root");
-        }
-
-        private void Show(AppView view)
-        {
-            _view?.Close();
-            _view = view;
-            _root.Add(view);
-        }
-
-        private void ShowPark() => Show(new ParkView(_park, _residents, ShowCamera, ShowCollection, ShowDetail));
-
-        private void ShowCamera() => Show(new CameraView(_studio, _picker, ShowSave, ShowPark));
-
-        private void ShowSave(CatPhoto photo) =>
-            Show(new SaveView(photo, _library, _locations, ShowDetail, ShowCamera));
-
-        private void ShowCollection() => Show(new CollectionView(_library, ShowDetail, ShowPark));
-
-        private void ShowDetail(CatRecord cat) => Show(new DetailView(
-            cat, _library, _adoptions, body => AskConsent(cat, body), ShowPark, () => AskDelete(cat), ShowCollection));
-
-        private void AskConsent(CatRecord cat, BodyType body)
-        {
-            if (_adoptions.IsDemo || PhotoConsent.IsGiven)
-            {
-                ShowAdoption(cat, body);
-                return;
-            }
-            _root.Add(new ConfirmDialog(Texts.ConsentTitle, Texts.ConsentBody, Texts.ConsentAgree, false, () =>
-            {
-                PhotoConsent.Give();
-                ShowAdoption(cat, body);
-            }));
-        }
-
-        private void ShowAdoption(CatRecord cat, BodyType body) => Show(new AdoptionView(
-            cat, body, _library, _adoptions, _config.Surface, () => WelcomeToPark(cat), () => ShowDetail(cat)));
-
-        private async void WelcomeToPark(CatRecord cat)
-        {
-            ShowPark();
-            var view = await _residents.MoveInAsync(cat);
-            if (view != null) _park.DropIn(view);
-        }
-
-        private void AskDelete(CatRecord cat) => _root.Add(new ConfirmDialog(
-            Texts.DeleteTitle, Texts.DeleteBody, Texts.Delete, true, () =>
-            {
-                _residents.MoveOut(cat);
-                _library.Delete(cat);
-                ShowCollection();
-            }));
-
-        /// <summary>노치와 아래쪽 홈 막대에 버튼이 가리지 않게 한다.</summary>
-        private void KeepInSafeArea()
-        {
-            var area = Screen.safeArea;
-            float width = _root.layout.width;
-            if (area == _safeArea || !(width > 0f) || Screen.width == 0) return;
-            _safeArea = area;
-            float scale = width / Screen.width;
-            _root.style.paddingLeft = area.xMin * scale;
-            _root.style.paddingRight = (Screen.width - area.xMax) * scale;
-            _root.style.paddingTop = (Screen.height - area.yMax) * scale;
-            _root.style.paddingBottom = area.yMin * scale;
+            document.panelSettings = panel;
+            var root = document.rootVisualElement.With("root");
+            foreach (var style in assets.Styles) root.styleSheets.Add(style);
+            return root;
         }
     }
 }
