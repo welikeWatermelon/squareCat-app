@@ -33,5 +33,10 @@ namespace SquareCat
             Normals = normals.ToArray();
             Triangles = triangles.ToArray();
         }
+
+        public Mesh ToMesh() => new Mesh
+        {
+            name = "Cube", vertices = Vertices, normals = Normals, triangles = Triangles,
+        };
     }
 }
