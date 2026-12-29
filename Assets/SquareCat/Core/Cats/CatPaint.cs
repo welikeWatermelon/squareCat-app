@@ -40,14 +40,16 @@ namespace SquareCat.Core
         /// </summary>
         public Rgb FaceColorAt(float a, float b, float footprint, V3 p)
         {
-            var drawn = Face.Sample(a, b, footprint);
+            // 머리 앞면은 옆으로 넓다. 정사각형 그림이 눌리지 않게 위아래를 조금 잘라 쓴다.
+            var drawn = Face.Sample(a, b * CatBody.HeadFrontRatio, footprint);
             float edge = Math.Max(Math.Abs(a), Math.Abs(b));
             if (edge <= FaceBlendStart) return drawn;
             float t = (edge - FaceBlendStart) / (1f - FaceBlendStart);
             return Rgb.Mix(drawn, CoatAt(CatPart.Head, BoxFace.PosZ, p), t * t * (3f - 2f * t));
         }
 
-        private const float FaceBlendStart = 0.80f;
+        // 한 변에 8%만 섞는다. 더 넓히면 눈꼬리가 흐려진다.
+        private const float FaceBlendStart = 0.84f;
 
         private Rgb CoatAt(CatPart part, BoxFace face, V3 p)
         {

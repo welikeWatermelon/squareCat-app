@@ -9,6 +9,11 @@ namespace SquareCat.Core
     /// </summary>
     public sealed class CatBody
     {
+        private const float HeadWidthNormal = 0.66f, HeadHeight = 0.56f;
+
+        /// <summary>머리 앞면의 세로/가로 비율.</summary>
+        public const float HeadFrontRatio = HeadHeight / HeadWidthNormal;
+
         public BodyType Type { get; private set; }
         public IReadOnlyList<PartSpec> Parts { get; private set; }
         public float WalkSpeed { get; private set; }
@@ -33,8 +38,8 @@ namespace SquareCat.Core
         private static CatBody Build(BodyType type, CatLook look, V3 body, float legHeight, float legWidth, float speed)
         {
             const float overlap = 0.03f; // 상자 사이에 틈이 보이지 않게 살짝 겹친다.
-            float headWidth = look.Head == HeadWidth.Narrow ? 0.60f : look.Head == HeadWidth.Wide ? 0.74f : 0.66f;
-            var head = new V3(headWidth, 0.56f, 0.54f);
+            float headWidth = look.Head == HeadWidth.Narrow ? 0.60f : look.Head == HeadWidth.Wide ? 0.74f : HeadWidthNormal;
+            var head = new V3(headWidth, HeadHeight, 0.54f);
             var bodyCenter = new V3(0f, legHeight + body.Y / 2f, 0f);
             float bodyTop = legHeight + body.Y;
             var headPivot = new V3(0f, bodyTop - 0.10f, body.Z / 2f - 0.02f);
