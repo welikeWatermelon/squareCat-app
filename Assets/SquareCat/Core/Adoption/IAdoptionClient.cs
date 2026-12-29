@@ -6,11 +6,11 @@ namespace SquareCat.Core
     public interface IAdoptionClient
     {
         /// <summary>서버 없이 흉내만 내는 중이면 true.</summary>
-        public bool IsDemo { get; }
+        bool IsDemo { get; }
 
         /// <param name="photo">촬영 정보가 들어 있지 않은 JPEG.</param>
-        public Task<AdoptionResult> AdoptAsync(byte[] photo);
+        Task<AdoptionResult> AdoptAsync(byte[] photo);
 
-        public Task<int> GetRemainingAsync();
+        Task<int> GetRemainingAsync();
     }
 }
