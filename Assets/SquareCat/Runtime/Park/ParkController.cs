@@ -6,43 +6,62 @@ namespace SquareCat
 {
     /// <summary>
     /// 공원에 고양이를 들이고 내보내고, 매 프레임 시뮬레이션을 돌린다.
-    /// 그리기는 CatView와 ParkScenery, 카메라는 ParkCamera가 맡는다.
+    /// 그리기는 CatView와 ParkScenery, 빛은 ParkLighting이 맡는다.
     /// </summary>
     public sealed class ParkController : MonoBehaviour
     {
+        private const float LongestRay = 100f;
+
         private readonly List<CatView> _views = new List<CatView>();
-        private readonly Vector2 _parkSize = new Vector2(6f, 8f);
         private Material _surface;
         private Camera _camera;
+        private ParkLighting _lighting;
         private ParkSimulation _park;
         private ParkScenery _scenery;
-        private ParkCamera _parkCamera;
+        private bool _isNight;
 
         public IReadOnlyList<CatView> Views => _views;
 
-        /// <summary>마지막에 누른 고양이. 없으면 null.</summary>
+        /// <summary>마지막에 고른 고양이. 없으면 null.</summary>
         public CatView Selected { get; private set; }
 
-        public void Init(Material surface, Camera viewCamera, int seed)
+        /// <param name="glow">빛을 받지 않는 재질. 밤의 창과 작은 빛에 쓴다.</param>
+        public void Init(Material surface, Material glow, Camera viewCamera, Light sun, int seed)
         {
             _surface = surface;
             _camera = viewCamera;
-            _parkCamera = new ParkCamera(_camera, _parkSize);
-            _scenery = new ParkScenery(transform, _surface, _parkSize);
-            _park = new ParkSimulation(_parkSize.x / 2f, _parkSize.y / 2f, seed);
-            _park.Obstacles.AddRange(ParkScenery.Obstacles);
+            ParkCamera.Place(_camera);
+            _lighting = new ParkLighting(sun);
+            _scenery = new ParkScenery(transform, _surface, glow);
+            _park = new ParkSimulation(ParkLayout.WalkArea, ParkLayout.CatScale, seed);
+            _park.Obstacles.AddRange(ParkLayout.Obstacles);
+            UpdateLight();
         }
 
         private void Update()
         {
             if (_park == null) return;
-            _parkCamera.Fit();
             _park.Tick(Time.deltaTime);
             foreach (var view in _views) view.Refresh();
-            _scenery.MoveMarker(Selected != null ? Selected.Cat : null);
+            _scenery.Move(Time.time);
         }
 
         private void OnDestroy() => _scenery?.Dispose();
+
+        public void SetNight(bool isNight)
+        {
+            _isNight = isNight;
+            _scenery.SetNight(isNight);
+            UpdateLight();
+        }
+
+        /// <summary>공원이 보이지 않는 화면에서는 공원을 멈추고 카메라도 끈다. 빛은 CatStudio에 맞춘다.</summary>
+        public void SetVisible(bool visible)
+        {
+            gameObject.SetActive(visible);
+            _camera.cullingMask = visible ? ~0 : 0;
+            UpdateLight();
+        }
 
         /// <param name="coat">미리 그려 둔 칠. null이면 지금 그린다.</param>
         public CatView AddCat(BodyType body, CatPaint paint, CatLook look, byte[] coat = null)
@@ -50,6 +69,7 @@ namespace SquareCat
             var cat = _park.AddCat(body, paint, look);
             var view = new GameObject("Cat " + cat.Id).AddComponent<CatView>();
             view.transform.SetParent(transform, false);
+            view.transform.localScale = Vector3.one * ParkLayout.CatScale;
             view.Init(cat, _surface, coat);
             _views.Add(view);
             return view;
@@ -76,10 +96,16 @@ namespace SquareCat
         /// <summary>새로 입양한 고양이가 하늘에서 떨어지게 한다.</summary>
         public void DropIn(CatView view)
         {
-            var eye = _camera.transform.position;
-            _park.DropIn(view.Cat, eye.x, eye.z);
+            _park.DropIn(view.Cat, ParkLayout.ArrivalX, ParkLayout.ArrivalZ);
             view.Refresh();
             Selected = view;
+        }
+
+        /// <summary>고양이를 고른다. 고양이는 멈춰서 화면 쪽을 본다. null이면 고른 것을 푼다.</summary>
+        public void Select(CatView view)
+        {
+            Selected = view;
+            if (view != null) _park.Touch(view.Cat);
         }
 
         /// <summary>화면 좌표를 터치한다. 고양이에 닿으면 반응하고 그 고양이를 돌려준다.</summary>
@@ -87,15 +113,19 @@ namespace SquareCat
         {
             // 이번 프레임에 옮긴 위치를 판정에 바로 반영한다.
             Physics.SyncTransforms();
-            Selected = null;
-            if (!Physics.Raycast(_camera.ScreenPointToRay(screenPoint), out var hit, 100f)) return null;
-            var view = hit.collider.GetComponent<CatView>();
-            if (view == null) return null;
-
-            var eye = _camera.transform.position;
-            _park.Touch(view.Cat, eye.x, eye.z);
-            Selected = view;
-            return view;
+            bool isHit = Physics.Raycast(_camera.ScreenPointToRay(screenPoint), out var hit, LongestRay);
+            Select(isHit ? hit.collider.GetComponent<CatView>() : null);
+            return Selected;
         }
+
+        /// <summary>고양이 머리 위의 화면 자리. 왼쪽 아래가 (0,0), 오른쪽 위가 (1,1)이다.</summary>
+        public Vector2 AboveHead(CatView view)
+        {
+            var head = view.transform.position + Vector3.up * (view.Cat.Body.Height * ParkLayout.CatScale);
+            return _camera.WorldToViewportPoint(head);
+        }
+
+        private void UpdateLight() => _lighting.Set(
+            !gameObject.activeSelf ? LightMood.Studio : _isNight ? LightMood.Night : LightMood.Day);
     }
 }
