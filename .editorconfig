@@ -18,7 +18,22 @@ indent_style = space
 indent_size = 4
 max_line_length = 120
 
-# 이름: Microsoft C# 규칙
+# 이름: Microsoft C# 규칙. 앞에 적은 것이 먼저 적용되므로 좁은 규칙부터 적는다.
+# static readonly와 const는 상수처럼 PascalCase
+dotnet_naming_rule.constants.symbols = constants
+dotnet_naming_rule.constants.style = pascal
+dotnet_naming_rule.constants.severity = warning
+dotnet_naming_symbols.constants.applicable_kinds = field
+dotnet_naming_symbols.constants.applicable_accessibilities = *
+dotnet_naming_symbols.constants.required_modifiers = const
+dotnet_naming_rule.static_readonly.symbols = static_readonly
+dotnet_naming_rule.static_readonly.style = pascal
+dotnet_naming_rule.static_readonly.severity = warning
+dotnet_naming_symbols.static_readonly.applicable_kinds = field
+dotnet_naming_symbols.static_readonly.applicable_accessibilities = *
+dotnet_naming_symbols.static_readonly.required_modifiers = static, readonly
+dotnet_naming_style.pascal.capitalization = pascal_case
+
 dotnet_naming_rule.private_fields.symbols = private_fields
 dotnet_naming_rule.private_fields.style = underscore_camel
 dotnet_naming_rule.private_fields.severity = warning
@@ -26,23 +41,6 @@ dotnet_naming_symbols.private_fields.applicable_kinds = field
 dotnet_naming_symbols.private_fields.applicable_accessibilities = private
 dotnet_naming_style.underscore_camel.required_prefix = _
 dotnet_naming_style.underscore_camel.capitalization = camel_case
-
-# static readonly와 const는 상수처럼 PascalCase
-dotnet_naming_rule.constants.symbols = constants
-dotnet_naming_rule.constants.style = pascal
-dotnet_naming_rule.constants.severity = warning
-dotnet_naming_rule.constants.priority = 1
-dotnet_naming_symbols.constants.applicable_kinds = field
-dotnet_naming_symbols.constants.applicable_accessibilities = *
-dotnet_naming_symbols.constants.required_modifiers = const
-dotnet_naming_rule.static_readonly.symbols = static_readonly
-dotnet_naming_rule.static_readonly.style = pascal
-dotnet_naming_rule.static_readonly.severity = warning
-dotnet_naming_rule.static_readonly.priority = 1
-dotnet_naming_symbols.static_readonly.applicable_kinds = field
-dotnet_naming_symbols.static_readonly.applicable_accessibilities = *
-dotnet_naming_symbols.static_readonly.required_modifiers = static, readonly
-dotnet_naming_style.pascal.capitalization = pascal_case
 
 dotnet_sort_system_directives_first = true
 dotnet_style_require_accessibility_modifiers = always:warning
