@@ -13,6 +13,9 @@ namespace SquareCat.Core
 
         public bool HasCoordinates => Source != PlaceSource.None;
 
+        /// <summary>좌표가 없으면 null.</summary>
+        public GeoPoint? Point => HasCoordinates ? new GeoPoint(Latitude, Longitude) : (GeoPoint?)null;
+
         public static CatPlace At(string label, GeoPoint? point, PlaceSource source)
         {
             var place = new CatPlace { Label = (label ?? "").Trim() };
