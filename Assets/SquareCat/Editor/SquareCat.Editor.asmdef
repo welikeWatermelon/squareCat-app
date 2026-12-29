@@ -1,0 +1,7 @@
+{
+    "name": "SquareCat.Editor",
+    "rootNamespace": "SquareCat.EditorTools",
+    "references": ["SquareCat.Core", "SquareCat.Runtime"],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": true
+}

@@ -1,0 +1,74 @@
+# 앱 컨벤션
+
+직접 만든 규칙이 아니라 Unity와 Microsoft의 가이드를 따른다.
+가이드와 다르게 정한 것은 이유를 함께 적는다.
+
+## 1. 폴더와 파일
+
+- 우리가 만든 것은 모두 `Assets/SquareCat/`에 둔다. 외부 에셋이 `Assets/`에 섞여도 구분된다.
+- 그 안은 어셈블리로 먼저 나누고, 다음에 기능(`Cats`, `Park`)으로 나눈다.
+
+| 어셈블리 | 하는 일 | 쓸 수 있는 것 |
+|---|---|---|
+| `Core` | 규칙과 계산: 이동, 자세, 몸, 칠 | 순수 C#만. `UnityEngine` 금지 |
+| `Runtime` | 화면과 입력 | `Core`, `UnityEngine` |
+| `Editor` | 에디터 메뉴 | 위의 모두, `UnityEditor` |
+| `Tests` | EditMode는 `Core`, PlayMode는 `Runtime` | - |
+
+- 부르는 방향은 `Editor → Runtime → Core` 한쪽이다. asmdef가 거꾸로 부르는 것을 막는다.
+- 파일 하나에 타입 하나. 파일 이름은 타입 이름과 같다.
+- `.meta` 파일은 항상 같이 커밋한다. 빠지면 장면과 스크립트의 연결이 끊어진다.
+
+## 2. 이름
+
+| 대상 | 모양 | 예 |
+|---|---|---|
+| 타입, 메서드, 프로퍼티, public 필드, enum 값 | PascalCase | `ParkController`, `TapAt` |
+| 매개변수, 지역 변수 | camelCase | `screenPoint` |
+| private 필드 | `_camelCase` | `_parkSize` |
+| `const`, `static readonly` | PascalCase | `ReactSeconds` |
+| 메서드 | 동사로 시작 | `AddCat` |
+| bool | 질문처럼 | `IsFree`, `Sees` |
+| 테스트 | 결과를 문장으로 | `한_마리의_칠과_체형과_악세사리만_바뀐다` |
+
+## 3. 코드
+
+- `MonoBehaviour`는 얇게 둔다. 규칙은 `Core`에 두고, 화면은 그 값을 옮기기만 한다. Unity 없이 테스트할 수 있어서다.
+- Inspector에 보일 값은 `public` 대신 `[SerializeField] private`로 둔다.
+- 다른 오브젝트는 `Find`로 찾지 않고 넘겨받는다.
+- 코드로 만든 `Material`, `Texture2D`는 만든 쪽이 `OnDestroy`나 `Dispose`에서 지운다.
+- 이름으로 설명한다. 주석은 **왜** 그렇게 했는지만 적는다.
+- 시간과 무작위는 밖에서 넣는다(`deltaTime`, `seed`). 같은 입력이면 같은 결과가 나와야 테스트할 수 있다.
+
+## 4. Git
+
+- `main`은 항상 동작한다. `feat/...`, `fix/...` 브랜치에서 작업하고 PR로 합친다.
+- 커밋은 [Conventional Commits](https://www.conventionalcommits.org/ko/v1.0.0/) 형식이다. 설명은 한국어로 쓴다.
+- 그림, 3D 모델, 소리는 Git LFS로 올라간다(`.gitattributes`).
+
+```
+feat(park): 고양이가 앉아서 쉰다
+fix(cats): 체형을 바꾸면 칠이 사라지던 문제를 고친다
+```
+
+## 5. 자동으로 검사하는 것
+
+| 규칙 | 도구 | 범위 |
+|---|---|---|
+| 모양, 이름 | `.editorconfig` + `dotnet format` | `Core`, EditMode 테스트 |
+| 이동·자세·칠 규칙 | `dotnet test` | `Core` |
+| 부르는 방향 | asmdef | 전체, Unity가 컴파일할 때 |
+
+GitHub에는 Unity 라이선스가 없어서 `Runtime`과 PlayMode 테스트는 내 컴퓨터의 에디터에서 돌린다.
+
+## 6. 가이드와 다르게 정한 것
+
+- **private 필드는 `m_` 대신 `_`.** Unity 가이드의 예시는 `m_`, `k_`, `s_`이다. 같은 가이드가 `_`도 허용하고, Microsoft C# 규칙과 편집기 기본값이 `_`라서 골랐다.
+- **타입별 폴더(`Scripts/`, `Materials/`)를 쓰지 않는다.** 어셈블리로 부르는 방향을 강제하는 편이 유지보수에 유리하다.
+
+## 7. 참고한 자료
+
+- [Unity, Naming and code style tips for C#](https://unity.com/how-to/naming-and-code-style-tips-c-scripting-unity)
+- [Unity, Best practices for organizing your project](https://unity.com/how-to/organizing-your-project)
+- [Microsoft, C# 식별자 이름 규칙](https://learn.microsoft.com/ko-kr/dotnet/csharp/fundamentals/coding-style/identifier-names)
+- [GitHub, Unity.gitignore](https://github.com/github/gitignore/blob/main/Unity.gitignore)

@@ -1,0 +1,7 @@
+{
+    "name": "SquareCat.Core",
+    "rootNamespace": "SquareCat.Core",
+    "references": [],
+    "autoReferenced": true,
+    "noEngineReferences": true
+}
