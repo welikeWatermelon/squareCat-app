@@ -1,0 +1,648 @@
+/* 여러 화면에서 함께 쓰는 조각. 크기는 디자인 화면 기준서 4번이다. */
+
+.layer {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.fill {
+    width: 100%;
+    height: 100%;
+}
+
+/* 남는 자리를 차지해서 다음 조각을 아래로 민다. */
+.spring {
+    flex-grow: 1;
+}
+
+.page {
+    padding: 62px 24px 34px 24px;
+    background-color: var(--page);
+}
+
+.page--wide {
+    padding-left: 16px;
+    padding-right: 16px;
+}
+
+.page__buttons {
+    flex-shrink: 0;
+    margin-top: 6px;
+}
+
+.page__buttons .button--main {
+    margin-top: 10px;
+}
+
+/* 카메라처럼 늘 어두운 화면 */
+.dark-page {
+    --ink: #F2F7EE;
+    --soft: #A9BDAF;
+    --surface: #22342B;
+    --tint: #2F4A3A;
+    --leaf: #8FDB9A;
+    background-color: #14211B;
+}
+
+/* ---- 위쪽 줄 ---- */
+
+.header {
+    flex-direction: row;
+    align-items: center;
+    height: 46px;
+    flex-shrink: 0;
+    margin: 0 -8px 16px -8px;
+}
+
+.header__title {
+    flex-grow: 1;
+    flex-shrink: 1;
+    margin: 0 12px;
+    font-size: 24px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.header--big {
+    margin-left: 0;
+    margin-right: 0;
+}
+
+.header--big .header__title {
+    margin-left: 4px;
+    font-size: 28px;
+}
+
+/* ---- 버튼 ---- */
+
+.button {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin: 0;
+}
+
+.button__text {
+    font-size: 19px;
+    white-space: nowrap;
+}
+
+.button .icon {
+    width: 22px;
+    height: 22px;
+    margin-right: 9px;
+}
+
+.button--main {
+    height: 58px;
+    padding: 0 20px;
+    border-radius: 20px;
+    border-bottom-width: 5px;
+    border-color: var(--coral-lip);
+    background-color: var(--coral);
+}
+
+.button--main .button__text {
+    font-size: 21px;
+    color: var(--deep);
+}
+
+.button--main .icon {
+    -unity-background-image-tint-color: var(--deep);
+}
+
+.button--main:active {
+    translate: 0 2px;
+    border-bottom-width: 3px;
+}
+
+.button--main:disabled {
+    opacity: 0.5;
+}
+
+.button--small {
+    height: 44px;
+    padding: 0 16px;
+    border-radius: 15px;
+    border-bottom-width: 4px;
+}
+
+.button--small .button__text {
+    font-size: 17px;
+}
+
+.button--small .icon {
+    width: 18px;
+    height: 18px;
+    margin-right: 7px;
+}
+
+.button--soft, .button--danger {
+    height: 52px;
+    margin-top: 10px;
+    padding: 0 18px;
+    border-radius: 18px;
+    background-color: var(--tint);
+}
+
+.button--danger {
+    background-color: var(--danger-soft);
+}
+
+.button--danger .button__text {
+    color: var(--danger);
+}
+
+.button--soft:active, .button--danger:active, .button--quiet:active, .square-button:active, .choice--soft:active {
+    opacity: 0.6;
+}
+
+.button--quiet {
+    height: 46px;
+    flex-shrink: 0;
+    margin-top: 6px;
+    align-items: center;
+    justify-content: center;
+}
+
+.button__quiet-text {
+    -unity-font-definition: url("../Fonts/NotoSansKR-Bold.ttf");
+    color: var(--soft);
+}
+
+.square-button {
+    width: 46px;
+    height: 46px;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    border-radius: 16px;
+    background-color: var(--surface);
+}
+
+/* ---- 그림자: 바탕을 하나 더 깔고 아래로만 남긴다 ---- */
+
+.raised {
+    padding-bottom: 4px;
+    border-radius: 16px;
+    background-color: var(--shadow);
+}
+
+.raised--card {
+    border-radius: 22px;
+}
+
+.pointer {
+    position: absolute;
+    width: 16px;
+    height: 16px;
+    rotate: 45deg;
+    border-radius: 3px;
+    background-color: var(--surface);
+}
+
+/* ---- 작은 표시 ---- */
+
+.badge {
+    flex-shrink: 0;
+    padding: 6px 9px;
+    border-radius: 10px;
+    background-color: var(--tint);
+    color: var(--leaf);
+    font-size: 13px;
+    -unity-font-definition: url("../Fonts/NotoSansKR-ExtraBold.ttf");
+    white-space: nowrap;
+}
+
+.badge--danger {
+    background-color: var(--danger-soft);
+    color: var(--danger);
+}
+
+.toast {
+    align-self: center;
+    border-radius: 14px;
+}
+
+.toast__face {
+    flex-direction: row;
+    align-items: center;
+    padding: 9px 14px 9px 9px;
+    border-radius: 14px;
+    background-color: var(--surface);
+}
+
+.toast__check {
+    width: 24px;
+    height: 24px;
+    margin-right: 8px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    background-color: var(--leaf);
+}
+
+.toast__check .icon {
+    width: 16px;
+    height: 16px;
+    -unity-background-image-tint-color: var(--on-leaf);
+}
+
+.toast__text {
+    font-size: 18px;
+}
+
+.toast > .toast__text {
+    padding: 12px 18px;
+    border-radius: 14px;
+    background-color: var(--surface);
+}
+
+/* ---- 아래 막대 ---- */
+
+.tab-bar {
+    position: absolute;
+    left: 16px;
+    right: 16px;
+    bottom: 25px;
+    padding-bottom: 5px;
+    border-radius: 26px;
+}
+
+.tab-bar__face {
+    flex-direction: row;
+    align-items: center;
+    height: 74px;
+    padding: 0 8px;
+    border-radius: 26px;
+    background-color: var(--surface);
+}
+
+.tab-bar__bring {
+    flex-grow: 1;
+    margin: 0 6px;
+}
+
+.tab-bar__bring .button__text {
+    font-size: 22px;
+}
+
+.tab {
+    width: 76px;
+    height: 60px;
+    align-items: center;
+    justify-content: center;
+}
+
+.tab__spot {
+    width: 46px;
+    height: 30px;
+    margin-bottom: 2px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+}
+
+.tab__name {
+    font-size: 12px;
+    color: var(--soft);
+    -unity-font-definition: url("../Fonts/NotoSansKR-Bold.ttf");
+}
+
+.tab .icon {
+    -unity-background-image-tint-color: var(--soft);
+}
+
+.tab--current .tab__spot {
+    background-color: var(--tint);
+}
+
+.tab--current .tab__name {
+    color: var(--ink);
+    -unity-font-definition: url("../Fonts/NotoSansKR-ExtraBold.ttf");
+}
+
+.tab--current .icon {
+    -unity-background-image-tint-color: var(--leaf);
+}
+
+/* ---- 덮는 창 ---- */
+
+.overlay {
+    background-color: var(--dim);
+}
+
+.overlay--clear {
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.overlay--center {
+    align-items: center;
+    justify-content: center;
+    padding: 0 36px;
+}
+
+.dialog {
+    width: 100%;
+    padding: 24px 22px 20px 22px;
+    border-radius: 28px;
+    background-color: var(--surface);
+}
+
+.dialog__title {
+    font-size: 25px;
+    -unity-text-align: middle-center;
+}
+
+.dialog__body {
+    margin: 10px 0;
+    color: var(--soft);
+    -unity-text-align: middle-center;
+}
+
+.sheet {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 14px 24px 26px 24px;
+    border-top-left-radius: 30px;
+    border-top-right-radius: 30px;
+    background-color: var(--surface);
+    translate: 0 100%;
+    transition-property: translate;
+    transition-duration: 0.35s;
+    transition-timing-function: ease-out-cubic;
+}
+
+.sheet--up {
+    translate: 0 0;
+}
+
+.root--calm .sheet {
+    transition-duration: 0.01s;
+}
+
+.sheet__handle {
+    width: 44px;
+    height: 5px;
+    margin-bottom: 18px;
+    align-self: center;
+    border-radius: 3px;
+    background-color: var(--line);
+}
+
+.sheet__title {
+    font-size: 25px;
+}
+
+.sheet__body {
+    margin-top: 10px;
+    color: var(--soft);
+}
+
+.sheet__badge {
+    align-self: flex-start;
+    margin: 12px 0 8px 0;
+}
+
+/* ---- 적는 칸 ---- */
+
+.field-label {
+    margin: 16px 0 8px 0;
+    font-size: 13px;
+    color: var(--soft);
+    -unity-font-definition: url("../Fonts/NotoSansKR-ExtraBold.ttf");
+}
+
+.text-box__field {
+    height: 52px;
+    margin: 0;
+    padding: 0 60px 0 16px;
+    border-width: 2.5px;
+    border-radius: 16px;
+    border-color: var(--line);
+    background-color: var(--field);
+    font-size: 22px;
+    -unity-font-definition: url("../Fonts/Jua-Regular.ttf");
+}
+
+.text-box--focused .text-box__field {
+    border-color: var(--leaf);
+}
+
+.text-box--small .text-box__field {
+    padding-right: 16px;
+    font-size: 19px;
+}
+
+/* 안쪽 칸은 Unity가 만든다. 우리 모양이 보이게 바탕과 테두리를 지운다. */
+.text-box__field .unity-base-text-field__input {
+    margin: 0;
+    padding: 0;
+    border-width: 0;
+    background-color: rgba(0, 0, 0, 0);
+    color: var(--ink);
+    -unity-text-align: middle-left;
+}
+
+.text-box__field:focus .unity-base-text-field__input {
+    border-width: 0;
+    --unity-cursor-color: var(--leaf);
+}
+
+.text-box__count {
+    position: absolute;
+    right: 16px;
+    top: 0;
+    bottom: 0;
+    font-size: 13px;
+    color: var(--soft);
+    -unity-text-align: middle-right;
+    -unity-font-definition: url("../Fonts/NotoSansKR-Bold.ttf");
+}
+
+.body-picker {
+    flex-direction: row;
+    margin: 0 -4px;
+}
+
+.body-choice {
+    flex-grow: 1;
+    flex-basis: 0;
+    height: 112px;
+    margin: 0 4px;
+    padding-bottom: 7px;
+    align-items: center;
+    justify-content: flex-end;
+    border-width: 2.5px;
+    border-radius: 18px;
+    border-color: var(--line);
+    background-color: var(--surface);
+}
+
+.body-choice__picture {
+    width: 74px;
+    height: 74px;
+}
+
+.body-choice__name {
+    margin-top: 1px;
+    font-size: 14px;
+    -unity-font-definition: url("../Fonts/NotoSansKR-Bold.ttf");
+}
+
+.body-choice__check {
+    position: absolute;
+    right: 5px;
+    top: 5px;
+    width: 20px;
+    height: 20px;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    border-radius: 7px;
+    background-color: var(--leaf);
+}
+
+.body-choice__check .icon {
+    width: 14px;
+    height: 14px;
+    -unity-background-image-tint-color: var(--on-leaf);
+}
+
+.body-choice--chosen {
+    border-color: var(--leaf);
+    background-color: var(--tint);
+}
+
+.body-choice--chosen .body-choice__name {
+    -unity-font-definition: url("../Fonts/NotoSansKR-ExtraBold.ttf");
+}
+
+.body-choice--chosen .body-choice__check {
+    display: flex;
+}
+
+.place {
+    flex-direction: row;
+    align-items: center;
+    min-height: 60px;
+    padding: 6px 6px 6px 12px;
+    border-radius: 16px;
+    background-color: var(--field);
+}
+
+.place__middle {
+    flex-grow: 1;
+    flex-shrink: 1;
+    margin-left: 10px;
+}
+
+.place__text {
+    -unity-font-definition: url("../Fonts/NotoSansKR-Bold.ttf");
+}
+
+.place__source, .place__note {
+    font-size: 12px;
+    color: var(--soft);
+}
+
+.place__note {
+    margin: 6px 2px 0 2px;
+}
+
+.place__edit {
+    width: 44px;
+    height: 44px;
+    align-items: center;
+    justify-content: center;
+}
+
+.place .icon--pin {
+    -unity-background-image-tint-color: var(--leaf);
+}
+
+.place__edit .icon {
+    width: 20px;
+    height: 20px;
+    -unity-background-image-tint-color: var(--soft);
+}
+
+/* 세로가 짧은 폰에서는 창이 화면을 넘지 않게 간격을 줄인다. */
+.root--small .sheet {
+    padding-top: 10px;
+    padding-left: 18px;
+    padding-right: 18px;
+}
+
+.root--small .sheet__handle {
+    margin-bottom: 12px;
+}
+
+.root--small .field-label {
+    margin-top: 12px;
+}
+
+.root--small .body-choice {
+    height: 88px;
+}
+
+.root--small .body-choice__picture {
+    width: 52px;
+    height: 52px;
+}
+
+/* ---- 사진과 조각 ---- */
+
+/* 남는 자리를 .spring보다 먼저 차지한다. */
+.aspect-box {
+    flex-grow: 1000;
+    flex-shrink: 1;
+    flex-basis: 0;
+    align-items: center;
+    justify-content: flex-start;
+}
+
+.photo-card {
+    position: absolute;
+    width: 78px;
+    padding: 6px 6px 5px 6px;
+    align-items: center;
+    border-radius: 16px;
+    background-color: #FFFFFF;
+}
+
+.photo-card__picture {
+    width: 66px;
+    height: 72px;
+    border-radius: 10px;
+    background-color: #E3F4DA;
+}
+
+.photo-card__caption {
+    margin-top: 2px;
+    font-size: 11px;
+    color: var(--deep);
+    -unity-font-definition: url("../Fonts/NotoSansKR-ExtraBold.ttf");
+}
+
+.sparks {
+    position: absolute;
+    width: 0;
+    height: 0;
+}
+
+.spark {
+    position: absolute;
+    border-radius: 28%;
+}
+
+.sparks--blocked .spark {
+    opacity: 0.35;
+}

@@ -1,0 +1,91 @@
+/* 색, 글꼴, 아이콘. 값은 디자인 화면 기준서(claude/design/screens-spec.md)의 2~3번이다. */
+
+.root {
+    flex-grow: 1;
+
+    --ink: #1F3A2C;
+    --soft: #5C7265;
+    --surface: #FFFFFF;
+    --page: #F1F7EB;
+    --tint: #E3F4DA; /* DetailView.cs에도 같은 값이 있다. */
+    --leaf: #24783F;
+    --on-leaf: #FFFFFF;
+    --line: #DCE9D3;
+    --field: #F1F7EB;
+    --shadow: rgba(31, 58, 44, 0.24);
+
+    /* 밝은 화면과 어두운 화면에서 같은 색 */
+    --deep: #1F3A2C;
+    --coral: #FF8466;
+    --coral-lip: #E96A4B;
+    --danger: #9E3520;
+    --danger-soft: #FBE3DC;
+    --stage: #1B3A2B;
+    --stage-tile: #27533C;
+    --stage-text: #CFE3D5;
+    --light: #FFE27A;
+    --water: #79CCE4;
+    --dim: rgba(16, 34, 25, 0.5);
+
+    color: var(--ink);
+    -unity-font-definition: url("../Fonts/NotoSansKR-Medium.ttf");
+    font-size: 15px;
+}
+
+.theme--dark {
+    --ink: #F2F7EE;
+    --soft: #A9BDAF;
+    --surface: #22342B;
+    --page: #14211B;
+    --tint: #2F4A3A;
+    --leaf: #8FDB9A;
+    --on-leaf: #14211B;
+    --line: #34493D;
+    --field: #1A2A22;
+    --shadow: rgba(0, 0, 0, 0.5);
+}
+
+/* ---- 글자 ---- */
+
+.text, .title {
+    margin: 0;
+    padding: 0;
+    color: var(--ink);
+    white-space: normal;
+}
+
+.text {
+    -unity-font-definition: url("../Fonts/NotoSansKR-Medium.ttf");
+}
+
+.title {
+    -unity-font-definition: url("../Fonts/Jua-Regular.ttf");
+}
+
+/* ---- 아이콘: 흰 그림에 색을 입힌다 ---- */
+
+.icon {
+    width: 24px;
+    height: 24px;
+    flex-shrink: 0;
+    -unity-background-image-tint-color: var(--ink);
+}
+
+.icon--back { background-image: url("../Icons/back.png"); }
+.icon--beam { background-image: url("../Icons/beam.png"); }
+.icon--camera { background-image: url("../Icons/camera.png"); }
+.icon--cat { background-image: url("../Icons/cat.png"); }
+.icon--catplus { background-image: url("../Icons/catplus.png"); }
+.icon--check { background-image: url("../Icons/check.png"); }
+.icon--chev { background-image: url("../Icons/chev.png"); }
+.icon--close { background-image: url("../Icons/close.png"); }
+.icon--dots { background-image: url("../Icons/dots.png"); }
+.icon--face { background-image: url("../Icons/face.png"); }
+.icon--gallery { background-image: url("../Icons/gallery.png"); }
+.icon--pencil { background-image: url("../Icons/pencil.png"); }
+.icon--phone { background-image: url("../Icons/phone.png"); }
+.icon--pin { background-image: url("../Icons/pin.png"); }
+.icon--send { background-image: url("../Icons/send.png"); }
+.icon--trash { background-image: url("../Icons/trash.png"); }
+.icon--tree { background-image: url("../Icons/tree.png"); }
+.icon--warn { background-image: url("../Icons/warn.png"); }
