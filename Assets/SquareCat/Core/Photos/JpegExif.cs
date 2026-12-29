@@ -1,17 +1,19 @@
 using System;
+using System.Globalization;
 
 namespace SquareCat.Core
 {
     /// <summary>
-    /// JPEG에서 방향과 촬영 위치만 읽는다. Unity는 사진을 열 때 둘 다 무시한다.
+    /// JPEG에서 방향, 촬영 위치, 촬영 날짜만 읽는다. Unity는 사진을 열 때 둘 다 무시한다.
     /// 깨진 파일이 와도 예외를 던지지 않고 읽은 데까지만 돌려준다.
     /// </summary>
     public static class JpegExif
     {
         private const int StartOfScan = 0xDA, App1 = 0xE1;
-        private const int OrientationTag = 0x0112, GpsTag = 0x8825;
+        private const int OrientationTag = 0x0112, GpsTag = 0x8825, ExifTag = 0x8769, TakenOnTag = 0x9003;
         private const int LatitudeRefTag = 1, LatitudeTag = 2, LongitudeRefTag = 3, LongitudeTag = 4;
         private const int EntrySize = 12;
+        private const string DateFormat = "yyyy:MM:dd HH:mm:ss";
 
         public static PhotoInfo Read(byte[] jpeg)
         {
@@ -48,7 +50,7 @@ namespace SquareCat.Core
 
         private static void ReadTiff(TiffReader tiff, PhotoInfo info)
         {
-            int directory = tiff.Int(4), gps = 0;
+            int directory = tiff.Int(4), gps = 0, exif = 0;
             for (int i = 0; i < tiff.Short(directory); i++)
             {
                 int entry = directory + 2 + i * EntrySize, tag = tiff.Short(entry);
@@ -58,8 +60,26 @@ namespace SquareCat.Core
                     if (value >= 1 && value <= 8) info.Orientation = value;
                 }
                 if (tag == GpsTag) gps = tiff.Int(entry + 8);
+                if (tag == ExifTag) exif = tiff.Int(entry + 8);
             }
+            if (exif > 0) info.TakenOn = ReadDate(tiff, exif);
             if (gps > 0) info.TakenAt = ReadGps(tiff, gps);
+        }
+
+        private static DateTime? ReadDate(TiffReader tiff, int directory)
+        {
+            for (int i = 0; i < tiff.Short(directory); i++)
+            {
+                int entry = directory + 2 + i * EntrySize;
+                if (tiff.Short(entry) != TakenOnTag) continue;
+                var text = new char[DateFormat.Length];
+                int at = tiff.Int(entry + 8);
+                for (int k = 0; k < text.Length; k++) text[k] = (char)tiff.Byte(at + k);
+                bool isDate = DateTime.TryParseExact(
+                    new string(text), DateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var date);
+                return isDate ? date : (DateTime?)null;
+            }
+            return null;
         }
 
         private static GeoPoint? ReadGps(TiffReader tiff, int directory)

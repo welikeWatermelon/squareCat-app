@@ -25,18 +25,24 @@ namespace SquareCat.Tests
             tiff.AddRange(littleEndian ? new byte[] { 0x49, 0x49 } : new byte[] { 0x4D, 0x4D });
             Short(42);
             Int(8);
-            Short(2);                                                   // 8: 첫 목록, 항목 2개
+            Short(3);                                                   // 8: 첫 목록, 항목 3개
             Entry(0x0112, 3, 1, () => { Short(orientation); Short(0); });
-            Entry(0x8825, 4, 1, () => Int(38));
+            Entry(0x8825, 4, 1, () => Int(50));
+            Entry(0x8769, 4, 1, () => Int(152));
             Int(0);
-            Short(4);                                                   // 38: GPS 목록, 항목 4개
+            Short(4);                                                   // 50: GPS 목록, 항목 4개
             Entry(1, 2, 2, () => Letter(latitudeRef));
-            Entry(2, 5, 3, () => Int(92));
+            Entry(2, 5, 3, () => Int(104));
             Entry(3, 2, 2, () => Letter(longitudeRef));
-            Entry(4, 5, 3, () => Int(116));
+            Entry(4, 5, 3, () => Int(128));
             Int(0);
-            foreach (int v in new[] { 37, 1, 33, 1, 5868, 100 }) Int(v);  // 92: 37도 33분 58.68초
-            foreach (int v in new[] { 126, 1, 58, 1, 4044, 100 }) Int(v); // 116: 126도 58분 40.44초
+            foreach (int v in new[] { 37, 1, 33, 1, 5868, 100 }) Int(v);  // 104: 37도 33분 58.68초
+            foreach (int v in new[] { 126, 1, 58, 1, 4044, 100 }) Int(v); // 128: 126도 58분 40.44초
+
+            Short(1);                                                   // 152: 촬영 정보, 항목 1개
+            Entry(0x9003, 2, 20, () => Int(170));
+            Int(0);
+            tiff.AddRange("2026:12:21 16:05:09\0".Select(c => (byte)c)); // 170
 
             int length = tiff.Count + 8;
             var head = new byte[] { 0xFF, 0xD8, 0xFF, 0xE1, (byte)(length >> 8), (byte)length, 0x45, 0x78, 0x69, 0x66, 0, 0 };
@@ -44,13 +50,14 @@ namespace SquareCat.Tests
         }
 
         [Test]
-        public void 방향과_촬영_위치를_읽는다([Values] bool littleEndian)
+        public void 방향과_촬영_위치와_날짜를_읽는다([Values] bool littleEndian)
         {
             var info = JpegExif.Read(Jpeg(littleEndian, 6, 'N', 'E'));
 
             Assert.That(info.Orientation, Is.EqualTo(6));
             Assert.That(info.TakenAt.Value.Latitude, Is.EqualTo(37.5663).Within(1e-6));
             Assert.That(info.TakenAt.Value.Longitude, Is.EqualTo(126.9779).Within(1e-6));
+            Assert.That(info.TakenOn, Is.EqualTo(new DateTime(2026, 12, 21, 16, 5, 9)));
         }
 
         [Test]
@@ -78,6 +85,7 @@ namespace SquareCat.Tests
                 var info = JpegExif.Read(data);
                 Assert.That(info.Orientation, Is.EqualTo(1));
                 Assert.That(info.TakenAt, Is.Null);
+                Assert.That(info.TakenOn, Is.Null);
             }
         }
     }

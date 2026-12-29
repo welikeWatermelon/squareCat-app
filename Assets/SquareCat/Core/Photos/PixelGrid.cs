@@ -36,7 +36,16 @@ namespace SquareCat.Core
 
         public PixelGrid<T> FlipVertical() => Map(Width, Height, (x, y) => this[x, Height - 1 - y]);
 
-        public PixelGrid<T> Crop(PixelRect rect) => Map(rect.Size, rect.Size, (x, y) => this[rect.X + x, rect.Y + y]);
+        /// <summary>그림 밖으로 나간 자리는 가장 가까운 가장자리 픽셀로 채운다.</summary>
+        public PixelGrid<T> Crop(PixelRect rect) => Map(
+            rect.Width, rect.Height, (x, y) => this[Limit(rect.X + x, Width), Limit(rect.Y + y, Height)]);
+
+        /// <summary>그림 밖으로 나간 자리를 outside로 채운다.</summary>
+        public PixelGrid<T> Crop(PixelRect rect, T outside) => Map(rect.Width, rect.Height, (x, y) =>
+        {
+            int px = rect.X + x, py = rect.Y + y;
+            return px < 0 || py < 0 || px >= Width || py >= Height ? outside : this[px, py];
+        });
 
         /// <summary>EXIF 방향 값을 지워도 되게 그림 자체를 바로 세운다.</summary>
         public PixelGrid<T> Upright(int orientation)
@@ -53,6 +62,8 @@ namespace SquareCat.Core
                 default: return this;
             }
         }
+
+        private static int Limit(int value, int size) => Math.Max(0, Math.Min(value, size - 1));
 
         private static PixelGrid<T> Map(int width, int height, Func<int, int, T> source)
         {

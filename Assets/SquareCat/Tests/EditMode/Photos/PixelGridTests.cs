@@ -39,31 +39,70 @@ namespace SquareCat.Tests
             Assert.That(Rows(Picture(stored.Split(',')).Upright(orientation)), Is.EqualTo(new[] { "ab", "cd", "ef" }));
         }
 
-        [Test]
-        public void 고양이가_가운데_오는_정사각형을_찾는다()
+        private static PixelGrid<byte> CatAt(int width, int height, int left, int bottom, int catWidth, int catHeight)
         {
-            var alpha = new byte[200 * 100];
-            for (int y = 20; y < 60; y++)
-                for (int x = 120; x < 150; x++)
-                    alpha[y * 200 + x] = 255;
-
-            var frame = CatFrame.Around(new PixelGrid<byte>(alpha, 200, 100));
-
-            Assert.That(frame.Size, Is.EqualTo(46).Within(1));
-            Assert.That(frame.X + frame.Size / 2f, Is.EqualTo(135).Within(1.5));
-            Assert.That(frame.Y + frame.Size / 2f, Is.EqualTo(40).Within(1.5));
+            var alpha = new byte[width * height];
+            for (int y = bottom; y < bottom + catHeight; y++)
+                for (int x = left; x < left + catWidth; x++)
+                    alpha[y * width + x] = 255;
+            return new PixelGrid<byte>(alpha, width, height);
         }
 
         [Test]
-        public void 고양이가_구석에_있거나_없어도_사진_밖으로_나가지_않는다()
+        public void 고양이가_가운데_오는_정사각형을_찾는다()
         {
-            var alpha = new byte[60 * 100];
-            Assert.That(CatFrame.Around(new PixelGrid<byte>(alpha, 60, 100)).Size, Is.EqualTo(60));
+            var square = CatFrame.Square(CatFrame.Find(CatAt(200, 100, 120, 20, 30, 40)).Value);
 
-            for (int y = 90; y < 100; y++) alpha[y * 60] = 255;
-            var frame = CatFrame.Around(new PixelGrid<byte>(alpha, 60, 100));
-            Assert.That(frame.X, Is.GreaterThanOrEqualTo(0));
-            Assert.That(frame.Y + frame.Size, Is.LessThanOrEqualTo(100));
+            Assert.That(square.Width, Is.EqualTo(48));
+            Assert.That(square.Height, Is.EqualTo(48));
+            Assert.That(square.X + square.Width / 2f, Is.EqualTo(135).Within(1));
+            Assert.That(square.Y + square.Height / 2f, Is.EqualTo(40).Within(1));
+        }
+
+        [Test]
+        public void 고양이가_없으면_자리도_없다()
+        {
+            Assert.That(CatFrame.Find(new PixelGrid<byte>(new byte[60], 6, 10)), Is.Null);
+        }
+
+        [Test]
+        public void 확인_화면은_사진을_넓게_보여_주고_사진_안에_머문다()
+        {
+            var view = CatFrame.Preview(new PixelRect(5, 5, 20, 30), 300, 400, 0.75f);
+            Assert.That((view.X, view.Y, view.Width, view.Height), Is.EqualTo((0, 0, 300, 400)));
+
+            view = CatFrame.Preview(new PixelRect(500, 100, 60, 60), 800, 400, 0.75f);
+            Assert.That((view.Width, view.Height), Is.EqualTo((300, 400)));
+            Assert.That(view.X, Is.EqualTo(380));
+        }
+
+        [Test]
+        public void 옆으로_긴_고양이도_확인_화면에서_잘리지_않는다()
+        {
+            var cat = new PixelRect(100, 150, 600, 200);
+            var view = CatFrame.Preview(cat, 800, 400, 0.75f);
+
+            Assert.That(view.X, Is.LessThan(cat.X));
+            Assert.That(view.X + view.Width, Is.GreaterThan(cat.X + cat.Width));
+        }
+
+        [Test]
+        public void 사진_밖은_가장자리_색이나_정한_값으로_채운다()
+        {
+            var picture = Picture("ab", "cd");
+            Assert.That(Rows(picture.Crop(new PixelRect(-1, 0, 3, 2))), Is.EqualTo(new[] { "aab", "ccd" }));
+            Assert.That(Rows(picture.Crop(new PixelRect(-1, 0, 3, 2), '.')), Is.EqualTo(new[] { ".ab", ".cd" }));
+        }
+
+        [Test]
+        public void 누끼_둘레에_같은_두께로_테두리를_두른다()
+        {
+            var outline = Sticker.Outline(CatAt(40, 40, 15, 15, 10, 10), 4f);
+
+            Assert.That(outline[12, 20], Is.EqualTo(255)); // 왼쪽으로 3칸
+            Assert.That(outline[9, 20], Is.EqualTo(0));    // 6칸
+            Assert.That(outline[20, 27], Is.EqualTo(255));
+            Assert.That(outline[20, 20], Is.EqualTo(255));
         }
     }
 }
