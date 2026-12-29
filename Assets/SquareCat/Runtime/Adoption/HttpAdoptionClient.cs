@@ -9,7 +9,8 @@ namespace SquareCat
     /// <summary>squareCat-server를 부른다.</summary>
     public sealed class HttpAdoptionClient : IAdoptionClient
     {
-        private const int AdoptTimeout = 120, QuotaTimeout = 10; // 얼굴을 그리는 데 수십 초가 걸릴 수 있다.
+        // 화면은 30초까지만 기다린다. 그 뒤에 온 얼굴도 저장할 수 있게 연결은 조금 더 둔다.
+        private const int AdoptTimeout = 60, QuotaTimeout = 10;
 
         private readonly string _serverUrl, _deviceId;
         private readonly IJson _json;
@@ -34,11 +35,11 @@ namespace SquareCat
             return AdoptionResponse.ToResult(_json, IsSuccess(request), body);
         }
 
-        public async Task<int> GetRemainingAsync()
+        public async Task<AdoptionQuota> GetQuotaAsync()
         {
             using var request = UnityWebRequest.Get(_serverUrl + "/v1/adoptions/quota");
             string body = await SendAsync(request, QuotaTimeout);
-            return AdoptionResponse.ToRemaining(_json, IsSuccess(request), body);
+            return AdoptionResponse.ToQuota(_json, IsSuccess(request), body);
         }
 
         private async Task<string> SendAsync(UnityWebRequest request, int timeout)

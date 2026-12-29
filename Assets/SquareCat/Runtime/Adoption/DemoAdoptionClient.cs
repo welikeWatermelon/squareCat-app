@@ -4,15 +4,21 @@ using UnityEngine;
 
 namespace SquareCat
 {
-    /// <summary>서버 주소가 없을 때 쓰는 연습용. 사진은 어디로도 보내지 않는다.</summary>
+    /// <summary>
+    /// 서버 주소가 없을 때 쓰는 연습용. 사진은 어디로도 보내지 않는다.
+    /// 하루 한도 화면도 볼 수 있게 횟수를 세고, 앱을 다시 켜면 처음으로 돌아간다.
+    /// </summary>
     public sealed class DemoAdoptionClient : IAdoptionClient
     {
         private const int DailyLimit = 3, DrawingMilliseconds = 2000;
+
+        private int _remaining = DailyLimit;
 
         public bool IsDemo => true;
 
         public async Task<AdoptionResult> AdoptAsync(byte[] photo)
         {
+            if (_remaining == 0) throw new AdoptionException(AdoptionError.LimitReached);
             await Task.Delay(DrawingMilliseconds);
             int seed = 17;
             foreach (byte b in photo) seed = unchecked(seed * 31 + b);
@@ -20,13 +26,14 @@ namespace SquareCat
             var traits = DemoArtist.Imagine(CoatColor(photo), seed);
             var pixels = ToColors(DemoArtist.DrawFace(traits, seed));
             var face = new PixelGrid<Color32>(pixels, DemoArtist.FaceSize, DemoArtist.FaceSize);
+            _remaining--;
             return new AdoptionResult
             {
-                Traits = traits, FaceImage = Pictures.ToPng(face.FlipVertical()), RemainingToday = DailyLimit,
+                Traits = traits, FaceImage = Pictures.ToPng(face.FlipVertical()), RemainingToday = _remaining,
             };
         }
 
-        public Task<int> GetRemainingAsync() => Task.FromResult(DailyLimit);
+        public Task<AdoptionQuota> GetQuotaAsync() => Task.FromResult(new AdoptionQuota(_remaining, DailyLimit));
 
         /// <summary>사진 가운데의 평균 색.</summary>
         private static Rgb CoatColor(byte[] photo)
