@@ -13,5 +13,10 @@ namespace SquareCat
             if (pipeline != null && pipeline.defaultMaterial != null) return new Material(pipeline.defaultMaterial);
             return new Material(Shader.Find(pipeline != null ? "Universal Render Pipeline/Lit" : "Standard"));
         }
+
+        /// <summary>빛을 받지 않고 제 색으로 보이는 재질의 셰이더 이름.</summary>
+        public static string GlowShader => GraphicsSettings.currentRenderPipeline != null
+            ? "Universal Render Pipeline/Unlit"
+            : "Unlit/Color";
     }
 }

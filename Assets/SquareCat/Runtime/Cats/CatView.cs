@@ -9,11 +9,13 @@ namespace SquareCat
     /// </summary>
     public sealed class CatView : MonoBehaviour
     {
-        private static readonly Dictionary<(CatPart, V3, float), Mesh> Meshes =
-            new Dictionary<(CatPart, V3, float), Mesh>();
+        private static readonly Dictionary<(CatPart, V3, float, float), Mesh> Meshes =
+            new Dictionary<(CatPart, V3, float, float), Mesh>();
 
         private readonly Dictionary<CatPart, Transform> _joints = new Dictionary<CatPart, Transform>();
-        private readonly Dictionary<CatPart, V3> _tilts = new Dictionary<CatPart, V3>();
+        private readonly Dictionary<CatPart, PartSpec> _specs = new Dictionary<CatPart, PartSpec>();
+        private readonly Dictionary<CatPart, (V3 Offset, float Scale)> _loose =
+            new Dictionary<CatPart, (V3 Offset, float Scale)>();
         private Transform _rig;
         private BoxCollider _hit;
         private Material _coat, _accessory, _charm;
@@ -40,11 +42,15 @@ namespace SquareCat
         }
 
         /// <summary>이 고양이의 칠만 바꾼다. 다른 고양이에는 영향이 없다.</summary>
-        public void SetPaint(CatPaint paint)
+        /// <param name="coat">미리 그려 둔 칠. null이면 지금 그린다.</param>
+        public void SetPaint(CatPaint paint, byte[] coat = null)
         {
             Cat.Paint = paint;
-            ApplyCoat(PaintAtlas.Render(paint));
+            ApplyCoat(coat ?? PaintAtlas.Render(paint));
         }
+
+        /// <summary>빔 연출에서 부위를 제자리에서 떼어 놓는다. 다음 Refresh부터 보인다.</summary>
+        public void Loosen(CatPart part, V3 offset, float scale) => _loose[part] = (offset, scale);
 
         private void ApplyCoat(byte[] rgba)
         {
@@ -62,32 +68,31 @@ namespace SquareCat
         {
             Cat.Look = look;
             Cat.Body = CatBody.Create(type, look);
-            _accessory.color = ToColor(look.AccessoryColor);
-            _charm.color = ToColor(look.CharmColor);
+            _accessory.color = Bridge.ToColor(look.AccessoryColor);
+            _charm.color = Bridge.ToColor(look.CharmColor);
             if (_rig != null)
             {
                 _rig.gameObject.SetActive(false); // Destroy는 프레임 끝에 처리되므로 먼저 숨긴다.
                 Destroy(_rig.gameObject);
             }
             _joints.Clear();
-            _tilts.Clear();
+            _specs.Clear();
             _rig = NewChild("Rig", transform);
 
             foreach (var spec in Cat.Body.Parts)
             {
                 var joint = NewChild(spec.Part.ToString(), spec.Parent.HasValue ? _joints[spec.Parent.Value] : _rig);
-                joint.localPosition = ToVector(spec.Pivot);
                 _joints[spec.Part] = joint;
-                _tilts[spec.Part] = spec.Tilt;
+                _specs[spec.Part] = spec;
 
                 var box = NewChild("Mesh", joint);
-                box.localPosition = ToVector(spec.Center);
+                box.localPosition = Bridge.ToVector(spec.Center);
                 box.gameObject.AddComponent<MeshFilter>().sharedMesh = GetMesh(spec);
                 box.gameObject.AddComponent<MeshRenderer>().sharedMaterial =
                     spec.Painted ? _coat : spec.Part == CatPart.Charm ? _charm : _accessory;
             }
-            _hit.size = ToVector(Cat.Body.HitSize);
-            _hit.center = ToVector(Cat.Body.HitCenter);
+            _hit.size = Bridge.ToVector(Cat.Body.HitSize);
+            _hit.center = Bridge.ToVector(Cat.Body.HitCenter);
             Refresh();
         }
 
@@ -100,9 +105,15 @@ namespace SquareCat
             var pose = Cat.Pose;
             _rig.localPosition = new Vector3(0f, pose.Lift, 0f);
             _rig.localRotation = Quaternion.Euler(0f, 0f, pose.Roll);
-            _rig.localScale = ToVector(pose.RigScale);
+            _rig.localScale = Bridge.ToVector(pose.RigScale);
             foreach (var pair in _joints)
-                pair.Value.localRotation = Quaternion.Euler(ToVector(pose.EulerFor(pair.Key) + _tilts[pair.Key]));
+            {
+                var spec = _specs[pair.Key];
+                var loose = _loose.TryGetValue(pair.Key, out var found) ? found : (Offset: default, Scale: 1f);
+                pair.Value.localPosition = Bridge.ToVector(spec.Pivot + pose.OffsetFor(pair.Key) + loose.Offset);
+                pair.Value.localRotation = Quaternion.Euler(Bridge.ToVector(pose.EulerFor(pair.Key) + spec.Tilt));
+                pair.Value.localScale = Vector3.one * loose.Scale;
+            }
         }
 
         private void OnDestroy()
@@ -115,27 +126,11 @@ namespace SquareCat
 
         private static Mesh GetMesh(PartSpec spec)
         {
-            var key = (spec.Part, spec.Size, spec.TopWidth);
+            var key = (spec.Part, spec.Size, spec.TopWidth, spec.TopDepth);
             // Play를 다시 눌렀을 때 이미 지워진 메시가 남아 있을 수 있어 null도 확인한다.
             if (Meshes.TryGetValue(key, out var cached) && cached != null) return cached;
 
-            var data = RoundedBox.Build(spec);
-            int n = data.Positions.Count;
-            var vertices = new Vector3[n];
-            var normals = new Vector3[n];
-            var uv = new Vector2[n];
-            for (int i = 0; i < n; i++)
-            {
-                vertices[i] = ToVector(data.Positions[i]);
-                normals[i] = ToVector(data.Normals[i]);
-                uv[i] = new Vector2(data.U[i], data.V[i]);
-            }
-            var mesh = new Mesh { name = "Cat_" + spec.Part };
-            mesh.vertices = vertices;
-            mesh.normals = normals;
-            mesh.uv = uv;
-            mesh.triangles = data.Triangles.ToArray();
-            mesh.RecalculateBounds();
+            var mesh = Meshing.ToMesh(RoundedBox.Build(spec), "Cat_" + spec.Part);
             Meshes[key] = mesh;
             return mesh;
         }
@@ -146,8 +141,5 @@ namespace SquareCat
             child.SetParent(parent, false);
             return child;
         }
-
-        private static Vector3 ToVector(V3 v) => new Vector3(v.X, v.Y, v.Z);
-        private static Color ToColor(Rgb c) => new Color32(c.R, c.G, c.B, 255);
     }
 }
