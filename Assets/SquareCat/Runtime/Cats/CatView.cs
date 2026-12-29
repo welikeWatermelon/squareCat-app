@@ -22,7 +22,8 @@ namespace SquareCat
         public Cat Cat { get; private set; }
         public Texture2D CoatTexture => _coatTexture;
 
-        public void Init(Cat cat, Material template)
+        /// <param name="coat">미리 그려 둔 칠(PaintAtlas.Render). null이면 지금 그린다.</param>
+        public void Init(Cat cat, Material template, byte[] coat = null)
         {
             Cat = cat;
             _coat = new Material(template);
@@ -34,7 +35,7 @@ namespace SquareCat
             };
             _coat.mainTexture = _coatTexture;
             _hit = gameObject.AddComponent<BoxCollider>();
-            SetPaint(cat.Paint);
+            ApplyCoat(coat ?? PaintAtlas.Render(cat.Paint));
             SetBody(cat.Body.Type);
         }
 
@@ -42,7 +43,12 @@ namespace SquareCat
         public void SetPaint(CatPaint paint)
         {
             Cat.Paint = paint;
-            _coatTexture.SetPixelData(PaintAtlas.Render(paint), 0);
+            ApplyCoat(PaintAtlas.Render(paint));
+        }
+
+        private void ApplyCoat(byte[] rgba)
+        {
+            _coatTexture.SetPixelData(rgba, 0);
             _coatTexture.Apply(false);
         }
 

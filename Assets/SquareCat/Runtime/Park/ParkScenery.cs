@@ -36,7 +36,8 @@ namespace SquareCat
             var trunk = CreateMaterial(new Color(0.49f, 0.36f, 0.27f));
             var leaf = CreateMaterial(new Color(0.36f, 0.56f, 0.34f));
 
-            AddBox("Ground", new Vector3(0f, -0.15f, 0f), new Vector3(parkSize.x + 0.8f, 0.3f, parkSize.y + 0.8f), grass);
+            var groundSize = new Vector3(parkSize.x + 0.8f, 0.3f, parkSize.y + 0.8f);
+            AddBox("Ground", new Vector3(0f, -0.15f, 0f), groundSize, grass);
             foreach (var tree in Trees)
             {
                 AddBox("Trunk", new Vector3(tree.X, 0.35f, tree.Z), new Vector3(0.3f, 0.7f, 0.3f), trunk);
@@ -50,7 +51,12 @@ namespace SquareCat
 
         public static IEnumerable<Obstacle> Obstacles => Trees.Concat(Bushes);
 
-        public void MoveMarker(Cat cat) => _marker.localPosition = new Vector3(cat.X, 0.012f, cat.Z);
+        /// <summary>선택한 고양이의 발밑으로 옮긴다. null이면 숨긴다.</summary>
+        public void MoveMarker(Cat cat)
+        {
+            _marker.gameObject.SetActive(cat != null);
+            if (cat != null) _marker.localPosition = new Vector3(cat.X, 0.012f, cat.Z);
+        }
 
         public void Dispose()
         {
