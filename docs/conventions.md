@@ -6,12 +6,12 @@
 ## 1. 폴더와 파일
 
 - 우리가 만든 것은 모두 `Assets/SquareCat/`에 둔다. 외부 에셋이 `Assets/`에 섞여도 구분된다.
-- 그 안은 어셈블리로 먼저 나누고, 다음에 기능(`Cats`, `Park`)으로 나눈다.
+- 그 안은 어셈블리로 먼저 나누고, 다음에 기능(`Cats`, `Park`, `Capture`, `Adoption` …)으로 나눈다.
 
 | 어셈블리 | 하는 일 | 쓸 수 있는 것 |
 |---|---|---|
-| `Core` | 규칙과 계산: 이동, 자세, 몸, 칠 | 순수 C#만. `UnityEngine` 금지 |
-| `Runtime` | 화면과 입력 | `Core`, `UnityEngine` |
+| `Core` | 규칙과 계산: 이동, 자세, 칠, 저장, 빔 시간표, 화면 글자 | 순수 C#만. `UnityEngine` 금지 |
+| `Runtime` | 화면, 카메라, 위치, 서버 호출 | `Core`, `UnityEngine` |
 | `Editor` | 에디터 메뉴 | 위의 모두, `UnityEditor` |
 | `Tests` | EditMode는 `Core`, PlayMode는 `Runtime` | - |
 
@@ -38,6 +38,10 @@
 - 다른 오브젝트는 `Find`로 찾지 않고 넘겨받는다.
 - 코드로 만든 `Material`, `Texture2D`는 만든 쪽이 `OnDestroy`나 `Dispose`에서 지운다.
 - 이름으로 설명한다. 주석은 **왜** 그렇게 했는지만 적는다.
+- 화면 글자는 `Core/Texts.cs`에만 적는다.
+- 화면은 `AppView`를 상속해 `Runtime/Ui`에 만든다. 화면끼리 서로 부르지 않고, 어디로 갈지는 `AppController`가 넘겨준 `Action`으로 알린다.
+- 폰마다 다른 기능(사진첩, 누끼)은 인터페이스 뒤에 두고 에디터용 가짜를 함께 만든다. 폰이 없어도 화면을 확인할 수 있다.
+- 기다리는 일은 `async`로 쓴다. `async void`는 이벤트에서만 쓰고, 끝났을 때 화면이 이미 닫혔는지(`IsClosed`) 확인한다.
 - 시간과 무작위는 밖에서 넣는다(`deltaTime`, `seed`). 같은 입력이면 같은 결과가 나와야 테스트할 수 있다.
 
 ## 4. Git
