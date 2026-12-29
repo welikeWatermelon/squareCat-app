@@ -12,6 +12,7 @@ namespace SquareCat.Core
         public const string OpenCamera = "고양이 찍기";
         public const string OpenCollection = "만난 고양이";
         public const string AddSamples = "연습용 고양이 넣기";
+        public const string More = "자세히";
         public static string ParkCount(int count) => $"내 공원 · {count}마리";
 
         // 촬영
@@ -33,6 +34,7 @@ namespace SquareCat.Core
         public const string KeepLocationNote = "위치는 이 폰에만 저장되고 밖으로 보내지 않아요.";
         public const string LocationSearching = "위치를 찾고 있어요";
         public const string LocationFromPhoto = "사진을 찍은 곳으로 저장해요";
+        public const string LocationMissingInPhoto = "사진에 위치가 없어요. 만난 곳을 글로 적어 주세요.";
         public const string LocationFromNow = "지금 있는 곳으로 저장해요";
         public const string LocationUnavailable = "위치를 찾지 못했어요. 만난 곳을 글로 적어도 돼요.";
         public const string Save = "저장하기";
