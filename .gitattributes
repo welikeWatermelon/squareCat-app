@@ -16,6 +16,9 @@
 *.wav filter=lfs diff=lfs merge=lfs -text
 *.mp3 filter=lfs diff=lfs merge=lfs -text
 
+# 화면 아이콘은 하나에 3KB도 안 된다. LFS가 없는 컴퓨터에서도 보이게 그대로 넣는다
+Assets/SquareCat/Runtime/Ui/Icons/*.png -filter -merge -diff binary
+
 # 글꼴은 LFS가 없는 컴퓨터에서도 한글이 보이게 그대로 넣는다
 *.ttf binary
 *.otf binary
