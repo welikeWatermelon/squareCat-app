@@ -85,8 +85,8 @@ namespace SquareCat.Core
         {
             switch (type)
             {
-                case BodyType.Chubby: return "통통";
-                case BodyType.Slim: return "날씬";
+                case BodyType.Chubby: return "뚱뚱";
+                case BodyType.Slim: return "마름";
                 default: return "보통";
             }
         }
