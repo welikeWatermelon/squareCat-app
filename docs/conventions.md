@@ -44,6 +44,7 @@
 - 색과 크기는 C#이 아니라 `Ui/Styles`의 uss에 적는다. 색은 `Theme.uss`의 변수만 쓴다. 매 프레임 바뀌는 자리만 C#에서 정한다.
 - uss 클래스 이름은 `조각__부분--상태`로 짓는다(예: `body-choice__name`, `sheet--up`).
 - 폰마다 다른 기능(사진첩, 누끼, 지도, 폰 설정)은 인터페이스 뒤에 두고 에디터용 가짜를 함께 만든다. 폰이 없어도 화면을 확인할 수 있다.
+- 같은 기능의 아이폰 코드와 안드로이드 코드는 똑같이 동작해야 한다. 한쪽을 고치면 다른 쪽도 확인한다.
 - 기다리는 일은 `async`로 쓴다. `async void`는 이벤트에서만 쓰고, 끝났을 때 화면이 이미 닫혔는지(`IsClosed`) 확인한다.
 - 시간과 무작위는 밖에서 넣는다(`deltaTime`, `seed`). 같은 입력이면 같은 결과가 나와야 테스트할 수 있다.
 
@@ -64,6 +65,7 @@ fix(cats): 체형을 바꾸면 칠이 사라지던 문제를 고친다
 |---|---|---|
 | 모양, 이름 | `.editorconfig` + `dotnet format` | `Core`, EditMode 테스트 |
 | 이동·자세·칠 규칙 | `dotnet test` | `Core` |
+| 안드로이드 네이티브 코드 | `AndroidTests`의 Gradle 빌드, 테스트, lint | `Plugins/Android` |
 | 부르는 방향 | asmdef | 전체, Unity가 컴파일할 때 |
 
 GitHub에는 Unity 라이선스가 없어서 `Runtime`과 PlayMode 테스트는 내 컴퓨터의 에디터에서 돌린다.
