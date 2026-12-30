@@ -11,11 +11,22 @@ namespace SquareCat.Core
         public string Name;
         public Pattern Pattern;
         public Rgb Base, Mark, Patch, Chest, Eye;
+
+        /// <summary>귀 안쪽 색.</summary>
+        public Rgb Inner = new Rgb(0xE0A098);
+
         /// <summary>사진으로 만든 얼굴 그림. 없으면 코드로 그린 임시 얼굴을 쓴다.</summary>
         public FaceImage Face;
 
-        private static readonly Rgb Pink = new Rgb(0xE0A098);
-        private static readonly Rgb Line = new Rgb(0x3B2E2A);
+        /// <summary>얼굴 그림이 없을 때 코드로 그리는 눈매.</summary>
+        public Lid Lid = Lid.Frown;
+
+        /// <summary>true면 얼굴을 비워 둔다. 빔 연출에서 칠을 먼저 입히고 얼굴을 나중에 보여 줄 때 쓴다.</summary>
+        public bool IsFaceless;
+
+
+        /// <summary>칠하기 전의 민무늬 몸.</summary>
+        public static readonly CatPaint Blank = Plain(new Rgb(0xE4DED3));
 
         public static readonly CatPaint[] Presets =
         {
@@ -30,7 +41,11 @@ namespace SquareCat.Core
         /// <summary>상자 위의 점 p(-1..1)에 칠할 색. 3차원 위치로 정해서 무늬가 모서리에서 이어진다.</summary>
         public Rgb ColorAt(CatPart part, BoxFace face, V3 p)
         {
-            if (part == CatPart.Head && face == BoxFace.PosZ && TryFace(p, out var detail)) return detail;
+            if (part == CatPart.Head && face == BoxFace.PosZ && !IsFaceless)
+            {
+                var drawn = FaceSketch.ColorAt(p.X * FaceSketch.HalfWidth, p.Y * FaceSketch.HalfHeight, Eye, Lid);
+                if (drawn.HasValue) return drawn.Value;
+            }
             return CoatAt(part, face, p);
         }
 
@@ -40,19 +55,21 @@ namespace SquareCat.Core
         /// </summary>
         public Rgb FaceColorAt(float a, float b, float footprint, V3 p)
         {
-            var drawn = Face.Sample(a, b, footprint);
+            // 머리 앞면은 옆으로 넓다. 정사각형 그림이 눌리지 않게 위아래를 조금 잘라 쓴다.
+            var drawn = Face.Sample(a, b * CatBody.HeadFrontRatio, footprint);
             float edge = Math.Max(Math.Abs(a), Math.Abs(b));
             if (edge <= FaceBlendStart) return drawn;
             float t = (edge - FaceBlendStart) / (1f - FaceBlendStart);
             return Rgb.Mix(drawn, CoatAt(CatPart.Head, BoxFace.PosZ, p), t * t * (3f - 2f * t));
         }
 
-        private const float FaceBlendStart = 0.80f;
+        // 한 변에 8%만 섞는다. 더 넓히면 눈꼬리가 흐려진다.
+        private const float FaceBlendStart = 0.84f;
 
         private Rgb CoatAt(CatPart part, BoxFace face, V3 p)
         {
             if ((part == CatPart.EarL || part == CatPart.EarR) && face == BoxFace.PosZ
-                && Math.Abs(p.X) < 0.62f && p.Y < 0.55f) return Pink;
+                && Math.Abs(p.X) < 0.62f && p.Y < 0.55f) return Inner;
 
             switch (Pattern)
             {
@@ -63,27 +80,24 @@ namespace SquareCat.Core
             }
         }
 
-        private bool TryFace(V3 p, out Rgb color)
+        public CatPaint WithoutFace()
         {
-            float ax = Math.Abs(p.X);
-            // 찡그린 눈: 안쪽으로 내려오는 사선으로 윗부분을 덮는다.
-            float ex = ax - 0.46f, ey = p.Y - 0.02f;
-            float lid = p.Y - (-0.02f + ax * 0.34f);
-            if (ex * ex / 0.042f + ey * ey / 0.040f < 1f)
-            {
-                if (lid > 0.07f) { color = default; return false; }
-                if (lid > 0f) { color = Line; return true; }
-                color = Math.Abs(ex) < 0.055f ? Line : Eye;
-                return true;
-            }
-            // 코와 입
-            if (p.Y < -0.22f && p.Y > -0.34f && ax < (p.Y + 0.36f) * 0.85f) { color = Pink; return true; }
-            if (ax < 0.02f && p.Y <= -0.34f && p.Y > -0.44f) { color = Line; return true; }
-            float mouth = -0.44f - ax * 0.45f;
-            if (ax < 0.20f && Math.Abs(p.Y - mouth) < 0.025f) { color = Line; return true; }
-            color = default;
-            return false;
+            var copy = (CatPaint)MemberwiseClone();
+            copy.Face = null;
+            copy.IsFaceless = true;
+            return copy;
         }
+
+        private static CatPaint Plain(Rgb color) => new CatPaint
+        {
+            Pattern = Pattern.Solid,
+            Base = color,
+            Mark = color,
+            Patch = color,
+            Chest = color,
+            Inner = color,
+            IsFaceless = true,
+        };
 
         private static bool IsChest(CatPart part, V3 p)
         {
@@ -104,7 +118,9 @@ namespace SquareCat.Core
                 case CatPart.Body:
                     return p.Y > -0.35f && Frac((p.Z + 1f) * 1.75f) < 0.36f;
                 case CatPart.Tail:
-                    return Frac((p.Y + 1f) * 2f) < 0.42f;
+                    return Frac((p.Z + 1f) * 1.2f) < 0.42f;
+                case CatPart.TailTip:
+                    return Frac((p.Y + 1f) * 1.6f) < 0.42f;
                 default:
                     return IsLeg(part) && Math.Abs(p.Y - 0.15f) < 0.18f;
             }
@@ -112,7 +128,7 @@ namespace SquareCat.Core
 
         private static bool IsTuxedoWhite(CatPart part, V3 p)
         {
-            if (part == CatPart.Tail) return p.Y > 0.72f;
+            if (part == CatPart.TailTip) return p.Y > 0.5f;
             if (part == CatPart.Head)
                 return p.Z > 0.9f && (p.Y < -0.10f && Math.Abs(p.X) < 0.55f || Math.Abs(p.X) < 0.10f && p.Y < 0.5f);
             return IsChest(part, p);
@@ -123,7 +139,7 @@ namespace SquareCat.Core
             if (IsLeg(part)) return part == CatPart.LegBL && p.Y > -0.2f ? Patch : Base;
             if (part == CatPart.EarL) return Mark;
             if (part == CatPart.EarR) return Patch;
-            if (part == CatPart.Tail) return p.Y > 0f ? Mark : Patch;
+            if (part == CatPart.Tail || part == CatPart.TailTip) return Mark;
             if (part == CatPart.Head)
             {
                 if (p.Y > 0.12f && p.X < -0.14f) return Mark;

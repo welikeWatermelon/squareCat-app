@@ -12,8 +12,8 @@ namespace SquareCat.Core
         public V3 Center;
         public V3 Size;
         public float Radius;
-        /// <summary>위쪽 끝의 너비 비율. 1이면 상자, 0에 가까우면 삼각 귀.</summary>
-        public float TopScale = 1f;
+        /// <summary>위쪽 끝의 너비와 두께 비율. 둘 다 1이면 상자, 0에 가까우면 삼각 귀.</summary>
+        public float TopWidth = 1f, TopDepth = 1f;
         /// <summary>true면 고양이별 칠(아틀라스)을 입는다. 목걸이·방울은 부품이라 false.</summary>
         public bool Painted = true;
         /// <summary>가만히 있을 때의 기울기(도).</summary>

@@ -9,6 +9,7 @@ namespace SquareCat.Core
         LegBL,
         LegBR,
         Tail,
+        TailTip,
         EarL,
         EarR,
         Collar,

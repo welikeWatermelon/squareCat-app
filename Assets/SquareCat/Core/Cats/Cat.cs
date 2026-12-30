@@ -18,9 +18,24 @@ namespace SquareCat.Core
         /// <summary>걷기 동작의 세기(0~1). 멈추고 출발할 때 부드럽게 바뀐다.</summary>
         public float WalkBlend;
 
-        internal float TargetX, TargetZ, Wait, FaceHeading;
+        /// <summary>앉은 정도(0~1).</summary>
+        public float SitBlend;
 
-        public CatPose Pose => CatPose.Evaluate(WalkPhase, WalkBlend, Age,
-            State == CatState.React ? StateTime : -1f);
+        /// <summary>가만히 있을 때 고개를 드는 각도(도).</summary>
+        public float LookUp;
+
+        internal float TargetX, TargetZ, Wait, NearestToTarget, NoProgressTime;
+        internal bool WantsToSit;
+
+        public CatPose Pose => CatPose.Evaluate(new CatMotion
+        {
+            Phase = WalkPhase,
+            Walk = WalkBlend,
+            Sit = SitBlend,
+            LookUp = LookUp,
+            Time = Age,
+            React = State == CatState.React ? StateTime : (float?)null,
+            Fall = State == CatState.Arrive ? StateTime : (float?)null,
+        });
     }
 }

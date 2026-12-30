@@ -1,25 +1,28 @@
 using System.Collections;
 using System.Linq;
-using SquareCat.Core;
 using NUnit.Framework;
+using SquareCat.Core;
 using UnityEngine;
 using UnityEngine.TestTools;
 
 namespace SquareCat.Tests
 {
-    /// <summary>DEV-1 완료 기준을 Unity 안에서 그대로 확인한다.</summary>
     public class ParkPlayTests
     {
-        private GameObject _camera, _root;
+        private GameObject _camera, _sun, _root;
+        private Material _surface;
         private ParkController _park;
 
         [UnitySetUp]
         public IEnumerator SetUp()
         {
             _camera = new GameObject("TestCamera");
+            _sun = new GameObject("TestSun");
             _root = new GameObject("Park");
+            _surface = Surfaces.CreateDefault();
             _park = _root.AddComponent<ParkController>();
-            _park.Configure(null, _camera.AddComponent<Camera>());
+            _park.Init(_surface, _surface, _camera.AddComponent<Camera>(), _sun.AddComponent<Light>(), 7);
+            for (int i = 0; i < 5; i++) _park.AddSample();
             yield return null;
             yield return null;
         }
@@ -29,6 +32,8 @@ namespace SquareCat.Tests
         {
             Object.Destroy(_root);
             Object.Destroy(_camera);
+            Object.Destroy(_sun);
+            Object.Destroy(_surface);
             yield return null;
         }
 
@@ -60,12 +65,12 @@ namespace SquareCat.Tests
             CatView a = _park.Views[0], b = _park.Views[1];
             var paintB = b.Cat.Paint;
             var bodyB = b.Cat.Body;
+            var lookB = b.Cat.Look;
             var before = a.CoatTexture.GetPixels32();
 
             a.SetPaint(CatPaint.Presets.First(p => p != a.Cat.Paint && p != paintB));
             a.SetBody(a.Cat.Body.Type == BodyType.Slim ? BodyType.Chubby : BodyType.Slim);
             a.SetLook(new CatLook { Accessory = Accessory.Scarf });
-            var lookB = b.Cat.Look;
             yield return null;
 
             Assert.That(b.Cat.Look, Is.SameAs(lookB));
@@ -73,6 +78,22 @@ namespace SquareCat.Tests
             Assert.That(b.Cat.Paint, Is.SameAs(paintB));
             Assert.That(b.Cat.Body, Is.SameAs(bodyB));
             Assert.That(a.GetComponentsInChildren<MeshRenderer>().Length, Is.EqualTo(a.Cat.Body.Parts.Count));
+        }
+
+        [UnityTest]
+        public IEnumerator 입양한_고양이가_하늘에서_떨어지고_내보내면_사라진다()
+        {
+            var cat = _park.AddSample();
+            _park.DropIn(cat);
+            Assert.That(cat.Cat.State, Is.EqualTo(CatState.Arrive));
+
+            yield return new WaitForSeconds(CatPose.ArriveSeconds + 0.5f);
+            Assert.That(cat.Cat.State, Is.Not.EqualTo(CatState.Arrive));
+
+            _park.Remove(cat);
+            yield return null;
+            Assert.That(cat == null, Is.True);
+            Assert.That(_park.Views.Count, Is.EqualTo(5));
         }
     }
 }
