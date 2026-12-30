@@ -11,6 +11,8 @@ namespace SquareCat
         {
             var photos = new GameObject("AndroidPhotos").AddComponent<AndroidPhotos>();
             photos.transform.SetParent(parent, false);
+            using var finder = new AndroidJavaClass("com.squarecat.phone.CatFinder");
+            finder.CallStatic("prepare", AndroidApplication.currentActivity);
             return photos;
         }
 
