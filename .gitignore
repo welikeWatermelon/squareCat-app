@@ -147,3 +147,6 @@ crashlytics-build.properties
 .DS_Store
 Thumbs.db
 .env
+
+# Android 테스트 프로젝트가 만드는 것
+/AndroidTests/build/

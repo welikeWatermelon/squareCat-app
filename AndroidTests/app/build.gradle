@@ -1,0 +1,47 @@
+// 라이브러리를 넣은 앱이 실제로 만들어지는지 보고, 그 안에서 테스트를 돌린다.
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.squarecat.tests'
+    compileSdk getProperty('unity.compileSdkVersion') as int
+    buildToolsVersion getProperty('unity.buildToolsVersion')
+
+    defaultConfig {
+        applicationId 'com.squarecat.tests'
+        minSdk getProperty('unity.minSdkVersion') as int
+        targetSdk getProperty('unity.compileSdkVersion') as int
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled true // 이름으로 부르는 코드가 지워지지 않는지 본다.
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        checkDependencies true
+        warningsAsErrors true
+        // 앱은 Unity가 만들고, 라이브러리 버전은 확인한 것으로 묶어 둔다.
+        disable 'MissingApplicationIcon', 'GradleDependency', 'NewerVersionAvailable', 'AndroidGradlePluginVersion', 'OldTargetApi'
+    }
+
+    testOptions.unitTests.includeAndroidResources true
+}
+
+dependencies {
+    implementation project(':phone')
+
+    testImplementation 'androidx.activity:activity:1.9.3'
+    testImplementation 'androidx.exifinterface:exifinterface:1.4.2'
+    testImplementation 'com.google.android.gms:play-services-mlkit-subject-segmentation:16.0.0-beta1'
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.16.1'
+}
