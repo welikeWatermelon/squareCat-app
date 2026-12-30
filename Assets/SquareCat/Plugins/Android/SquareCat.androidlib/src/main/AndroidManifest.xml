@@ -17,9 +17,10 @@
     <application
         android:allowBackup="false"
         android:dataExtractionRules="@xml/squarecat_backup"
+        android:fullBackupContent="false"
         tools:targetApi="s">
 
-        <!-- 누끼에 쓰는 모델을 앱을 깔 때 함께 받아 둔다. 늦으면 CatFinder가 다시 받는다. -->
+        <!-- 누끼에 쓰는 모델을 앱을 깔 때 함께 받아 둔다. 빠졌으면 CatFinder가 받는다. -->
         <meta-data
             android:name="com.google.mlkit.vision.DEPENDENCIES"
             android:value="subject_segment,ica" />
