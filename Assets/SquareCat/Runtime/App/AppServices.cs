@@ -6,7 +6,7 @@ namespace SquareCat
     public sealed class AppServices
     {
         public AppConfig Config;
-        public IPhoneSettings Phone;
+        public IDevice Device;
         public CatLibrary Library;
         public AdoptionDesk Desk;
         public ParkController Park;
@@ -14,6 +14,11 @@ namespace SquareCat
         public PhotoStudio Photos;
         public IPhotoPicker Picker;
         public LocationFinder Locations;
+
+        /// <summary>지도를 그릴 수 없는 폰이면 null.</summary>
         public IMapPainter Maps;
+
+        /// <summary>'사진을 보내는 방식'에 덧붙일, 이 폰에서만 해당하는 안내.</summary>
+        public string SendingNote;
     }
 }

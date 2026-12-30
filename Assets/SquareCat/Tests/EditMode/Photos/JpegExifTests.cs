@@ -49,6 +49,24 @@ namespace SquareCat.Tests
             return head.Concat(tiff).Concat(new byte[] { 0xFF, 0xDA, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0 }).ToArray();
         }
 
+        /// <summary>안드로이드의 PhotoFile.java가 저장한 사진의 머리 부분. 방향은 0(모름)으로 적힌다.</summary>
+        private const string FromAndroid =
+            "/9j/4QDqRXhpZgAATU0AKgAAAAgABQEAAAQAAAABAAABLAEBAAQAAAABAAAAyIdpAAQAAAABAAAASgESAAQAAAAB"
+            + "AAAAAIglAAQAAAABAAAAfAAAAAAAApADAAIAAAAUAAAAaJIIAAQAAAABAAAAAAAAAAAyMDI2OjEyOjMwIDA5OjQx"
+            + "OjAwAAAEAAIABQAAAAMAAACyAAEAAgAAAAJOAAAAAAMAAgAAAAJFAAAAAAQABQAAAAMAAADKAAAAAAAAACUAAAAB"
+            + "AAAAIQAAAAEi+duAAJiWgAAAAH4AAAABAAAAOgAAAAEYGqeAAJiWgP/aAAI=";
+
+        [Test]
+        public void 안드로이드에서_고른_사진도_읽는다()
+        {
+            var info = JpegExif.Read(Convert.FromBase64String(FromAndroid));
+
+            Assert.That(info.Orientation, Is.EqualTo(1));
+            Assert.That(info.TakenAt.Value.Latitude, Is.EqualTo(37.5663).Within(1e-6));
+            Assert.That(info.TakenAt.Value.Longitude, Is.EqualTo(126.9779).Within(1e-6));
+            Assert.That(info.TakenOn, Is.EqualTo(new DateTime(2026, 12, 30, 9, 41, 0)));
+        }
+
         [Test]
         public void 방향과_촬영_위치와_날짜를_읽는다([Values] bool littleEndian)
         {

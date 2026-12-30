@@ -68,9 +68,11 @@ namespace SquareCat
             _router.CloseOverlays));
 
         private void ShowCamera() => _router.Show(new CameraView(
-            picture => Prepare(() => _app.Photos.FromCameraAsync(picture)), Pick, ShowCameraDenied, _onPark));
+            _app.Device, picture => Prepare(() => _app.Photos.FromCameraAsync(picture)), Pick, ShowCameraDenied, _onPark),
+            _onPark);
 
-        private void ShowCameraDenied() => _router.Show(new CameraDeniedView(_app.Phone.Open, Pick, _onPark));
+        private void ShowCameraDenied() =>
+            _router.Show(new CameraDeniedView(_app.Device.OpenSettings, Pick, _onPark), _onPark);
 
         private async void Pick()
         {
@@ -91,13 +93,18 @@ namespace SquareCat
             {
                 // 고양이를 찾지 못한 것과 같은 화면을 보여 준다.
             }
+            catch (CutoutNotReadyException)
+            {
+                if (!busy.IsClosed) _router.Open(new NoticeDialog(Texts.CutoutNotReady));
+                return;
+            }
             if (busy.IsClosed) return;
             if (photo == null) ShowNoCat();
             else if (_isKeeping) Keep(photo);
             else ShowConfirm(photo);
         }
 
-        private void ShowNoCat() => _router.Show(new NoCatView(Pick, _onPark));
+        private void ShowNoCat() => _router.Show(new NoCatView(Pick, _onPark), _onPark);
 
         private void ShowConfirm(CatPhoto photo) => _router.Show(new ConfirmView(
             photo, _app.Desk.Remaining,
@@ -105,7 +112,7 @@ namespace SquareCat
             {
                 if (TryAdd(photo, out var cat)) ShowBeam(cat, isNew: true, photo.IsFresh);
             }),
-            Pick, _onPark));
+            Pick, _onPark), _onPark);
 
         private void Keep(CatPhoto photo)
         {
@@ -149,7 +156,8 @@ namespace SquareCat
         /// <param name="isFresh">방금 찍은 사진이면 true. 지금 있는 곳을 만난 곳으로 적는다.</param>
         private void ShowBeam(CatRecord cat, bool isNew, bool isFresh) => _router.Show(new BeamView(
             cat, _app.Library, _app.Desk, isFresh ? _app.Locations : null, _app.Config.Assets.Surface,
-            _router.Fit, _app.Phone.IsCalm, () => _onArrive(cat), error => ExplainBlock(cat, error, isNew)));
+            _router.Fit, _app.Device.IsCalm, () => _onArrive(cat), error => ExplainBlock(cat, error, isNew)),
+            onBack: null); // 빔은 도중에 멈출 수 없다. 돌아가면 쓴 빔만 줄어든 것처럼 보인다.
 
         private void ExplainBlock(CatRecord cat, AdoptionError error, bool isNew)
         {

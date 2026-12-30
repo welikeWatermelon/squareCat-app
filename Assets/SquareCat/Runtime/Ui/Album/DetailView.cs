@@ -17,6 +17,7 @@ namespace SquareCat
         private CatPortrait _portrait;
 
         /// <param name="library">그림을 읽는 데만 쓴다.</param>
+        /// <param name="maps">null이면 지도 대신 만난 곳을 글로 보여 준다.</param>
         /// <param name="onMain">공원에 살면 '공원에서 보기', 기다리는 중이면 '빔 쏘기'.</param>
         public DetailView(
             CatRecord cat, CatLibrary library, IMapPainter maps, Material surface, bool isDark,
@@ -33,7 +34,7 @@ namespace SquareCat
 
             if (cat.IsAdopted) _stage.Add(new PhotoCard(sticker, Texts.TakenPhoto, "detail__photo-card"));
             else _stage.Add(new PictureView(sticker, "detail__sticker"));
-            if (cat.Place.Point is GeoPoint point)
+            if (maps != null && cat.Place.Point is GeoPoint point)
             {
                 byte[] marker = library.LoadImage(cat, cat.IsAdopted ? CatImage.Face : CatImage.Sticker);
                 body.Add(_map = new MapCard(point, marker, maps, isDark));

@@ -8,15 +8,17 @@ namespace SquareCat
     /// <summary>눈앞의 고양이를 찍는다.</summary>
     public sealed class CameraView : AppView
     {
-        private readonly CameraFeed _feed = new CameraFeed();
+        private readonly CameraFeed _feed;
         private readonly Action<PixelGrid<Color32>> _onTaken;
         private readonly Action _onDenied;
         private readonly Image _preview;
         private readonly VisualElement _shutter;
         private bool _isStarted;
 
-        public CameraView(Action<PixelGrid<Color32>> onTaken, Action onPick, Action onDenied, Action onClose)
+        public CameraView(
+            IDevice device, Action<PixelGrid<Color32>> onTaken, Action onPick, Action onDenied, Action onClose)
         {
+            _feed = new CameraFeed(device);
             _onTaken = onTaken;
             _onDenied = onDenied;
             _preview = new Image { scaleMode = ScaleMode.StretchToFill }.With("camera__picture");

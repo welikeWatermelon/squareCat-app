@@ -1,0 +1,22 @@
+// Unity 없이 Plugins/Android의 코드만 빠르게 만들고 테스트한다. 소스는 Assets 안의 것을 그대로 쓴다.
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+    }
+    plugins {
+        id 'com.android.application' version '9.0.0'
+        id 'com.android.library' version '9.0.0'
+    }
+}
+dependencyResolutionManagement {
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+rootProject.name = 'SquareCatAndroidTests'
+include ':app', ':phone'
+project(':phone').projectDir = file('../Assets/SquareCat/Plugins/Android/SquareCat.androidlib')
+// 만든 파일이 Assets 안에 생기면 Unity가 읽으려고 한다.
+gradle.beforeProject { it.layout.buildDirectory = file("$rootDir/build/${it.name}") }

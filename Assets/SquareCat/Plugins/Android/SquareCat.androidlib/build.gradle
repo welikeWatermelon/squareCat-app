@@ -1,0 +1,26 @@
+// Unity가 안드로이드 앱을 만들 때 이 폴더를 Gradle 모듈로 함께 넣는다. unity.* 값은 Unity가 채운다.
+apply plugin: 'com.android.library'
+
+android {
+    namespace 'com.squarecat.phone'
+    compileSdk getProperty('unity.compileSdkVersion') as int
+    buildToolsVersion getProperty('unity.buildToolsVersion')
+
+    defaultConfig {
+        minSdk getProperty('unity.minSdkVersion') as int
+        consumerProguardFiles 'proguard-rules.pro'
+    }
+
+    compileOptions {
+        encoding 'UTF-8' // 한국어 Windows의 기본 글자 방식으로 읽으면 주석에서 오류가 난다.
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.activity:activity:1.9.3'
+    implementation 'androidx.exifinterface:exifinterface:1.4.2'
+    implementation 'com.google.android.gms:play-services-mlkit-image-labeling:16.0.8'
+    implementation 'com.google.android.gms:play-services-mlkit-subject-segmentation:16.0.0-beta1'
+}

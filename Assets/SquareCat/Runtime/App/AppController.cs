@@ -35,7 +35,7 @@ namespace SquareCat
             Application.targetFrameRate = 60;
             _app = CreateServices();
             _root = CreateRoot();
-            _router = new AppRouter(_root, view => _app.Park.SetVisible(view.ShowsPark));
+            _router = new AppRouter(_root, _app.Device, view => _app.Park.SetVisible(view.ShowsPark));
             FollowPhoneTheme();
             new AppScreens(_router, _app).ShowPark();
             await _app.Desk.RefreshAsync();
@@ -51,9 +51,9 @@ namespace SquareCat
 
         private void FollowPhoneTheme()
         {
-            bool isDark = _app.Phone.IsDark;
+            bool isDark = _app.Device.IsDark;
             _root.EnableInClassList("theme--dark", isDark);
-            _root.EnableInClassList("root--calm", _app.Phone.IsCalm);
+            _root.EnableInClassList("root--calm", _app.Device.IsCalm);
             _app.Park.SetNight(isDark);
         }
 
@@ -75,26 +75,34 @@ namespace SquareCat
                 Desk = new AdoptionDesk(library, client, TimeSpan.FromSeconds(AdoptionPatienceSeconds)),
                 Park = park,
                 Residents = new ParkResidents(library, park),
-                Locations = new LocationFinder(),
             };
-            ConnectPhone(app);
+            ConnectDevice(app);
+            app.Locations = new LocationFinder(app.Device);
             return app;
         }
 
         /// <summary>폰에서만 되는 기능. 에디터에서는 화면을 확인할 수 있게 가짜를 쓴다.</summary>
-        private void ConnectPhone(AppServices app)
+        private void ConnectDevice(AppServices app)
         {
 #if UNITY_IOS && !UNITY_EDITOR
             var photos = IosPhotos.Create(transform);
             app.Picker = photos;
             app.Photos = new PhotoStudio(photos);
             app.Maps = IosMapPainter.Create(transform);
-            app.Phone = new IosPhoneSettings();
+            app.Device = new IosDevice();
+            app.SendingNote = Texts.SendingToAppleMap;
+#elif UNITY_ANDROID && !UNITY_EDITOR
+            var photos = AndroidPhotos.Create(transform);
+            app.Picker = photos;
+            app.Photos = new PhotoStudio(photos);
+            app.Device = new AndroidDevice();
+            app.SendingNote = Texts.SendingToMlKit;
 #else
             app.Picker = new EditorPhotoPicker();
             app.Photos = new PhotoStudio(new OvalCutoutMaker());
             app.Maps = new SketchMapPainter();
-            app.Phone = new EditorPhoneSettings(_config);
+            app.Device = new EditorDevice(_config);
+            app.SendingNote = Texts.SendingToAppleMap;
 #endif
         }
 

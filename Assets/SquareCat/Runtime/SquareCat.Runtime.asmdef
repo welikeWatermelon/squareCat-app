@@ -1,6 +1,13 @@
 {
     "name": "SquareCat.Runtime",
     "rootNamespace": "SquareCat",
-    "references": ["SquareCat.Core"],
-    "autoReferenced": true
+    "references": ["SquareCat.Core", "Unity.InputSystem"],
+    "autoReferenced": true,
+    "versionDefines": [
+        {
+            "name": "com.unity.inputsystem",
+            "expression": "1.0",
+            "define": "SQUARECAT_INPUT_SYSTEM"
+        }
+    ]
 }
