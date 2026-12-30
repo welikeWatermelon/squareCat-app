@@ -46,6 +46,19 @@ public final class CatFinder {
 
     private CatFinder() {}
 
+    /** 처음 고른 사진에서 오래 기다리지 않게, 앱을 켤 때 모델을 미리 내려받는다. 실패하면 find가 다시 받는다. */
+    public static void prepare(Activity activity) {
+        Context context = activity.getApplicationContext();
+        WORKER.execute(() -> {
+            try (SubjectSegmenter segmenter = newSegmenter(); ImageLabeler labeler = newLabeler()) {
+                ModuleInstall.getClient(context).installModules(
+                        new ModuleInstallRequest.Builder().addApi(segmenter).addApi(labeler).build());
+            } catch (RuntimeException error) {
+                Log.w(TAG, "누끼 기능을 미리 내려받지 못했다", error);
+            }
+        });
+    }
+
     /**
      * 사진과 같은 크기의 투명도를 맨 위 줄부터 한 픽셀에 1바이트씩 적는다.
      * 결과는 OK, NOT_FOUND, NOT_READY(기능을 아직 내려받지 못했다) 중 하나다.
@@ -56,12 +69,7 @@ public final class CatFinder {
     }
 
     private static String find(Context context, String photoPath, String outputPath) {
-        SubjectSegmenterOptions options = new SubjectSegmenterOptions.Builder()
-                .enableMultipleSubjects(new SubjectResultOptions.Builder().enableConfidenceMask().build())
-                .build();
-        ImageLabelerOptions labels = new ImageLabelerOptions.Builder().setConfidenceThreshold(SURE_ENOUGH).build();
-        try (SubjectSegmenter segmenter = SubjectSegmentation.getClient(options);
-                ImageLabeler labeler = ImageLabeling.getClient(labels)) {
+        try (SubjectSegmenter segmenter = newSegmenter(); ImageLabeler labeler = newLabeler()) {
             if (!download(context, segmenter, labeler)) return Answer.NOT_READY;
 
             Bitmap photo = BitmapFactory.decodeFile(photoPath);
@@ -81,6 +89,17 @@ public final class CatFinder {
             Thread.currentThread().interrupt();
             return Answer.NOT_FOUND;
         }
+    }
+
+    private static SubjectSegmenter newSegmenter() {
+        SubjectResultOptions masks = new SubjectResultOptions.Builder().enableConfidenceMask().build();
+        return SubjectSegmentation.getClient(
+                new SubjectSegmenterOptions.Builder().enableMultipleSubjects(masks).build());
+    }
+
+    private static ImageLabeler newLabeler() {
+        return ImageLabeling.getClient(
+                new ImageLabelerOptions.Builder().setConfidenceThreshold(SURE_ENOUGH).build());
     }
 
     /**
