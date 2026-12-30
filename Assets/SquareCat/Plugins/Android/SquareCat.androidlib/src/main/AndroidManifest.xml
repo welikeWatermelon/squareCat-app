@@ -14,7 +14,10 @@
     <uses-feature android:name="android.hardware.location.network" android:required="false" />
 
     <!-- 고양이와 사진은 이 폰에만 둔다고 알렸다. Google 드라이브에 백업되지 않게 한다. -->
-    <application android:allowBackup="false">
+    <application
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/squarecat_backup"
+        tools:targetApi="s">
 
         <!-- 누끼에 쓰는 모델을 앱을 깔 때 함께 받아 둔다. 늦으면 CatFinder가 다시 받는다. -->
         <meta-data
