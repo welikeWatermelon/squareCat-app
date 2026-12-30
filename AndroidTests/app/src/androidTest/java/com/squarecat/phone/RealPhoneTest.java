@@ -26,7 +26,7 @@ public class RealPhoneTest {
 
     private File cat() throws IOException {
         File file = new File(app.getCacheDir(), "cat.jpg");
-        try (InputStream in = test.getAssets().open("cat.jpg"); OutputStream out = new FileOutputStream(file)) {
+        try (InputStream in = test.getAssets().open("cat.bin"); OutputStream out = new FileOutputStream(file)) {
             byte[] b = new byte[8192]; int n; while ((n = in.read(b)) > 0) out.write(b, 0, n);
         }
         return file;
@@ -44,7 +44,8 @@ public class RealPhoneTest {
     @Test
     public void cutsOutCat() throws Exception {
         File photo = cat(), output = new File(app.getCacheDir(), "alpha");
-        String result = find(photo, output);
+        String result = Answer.NOT_READY;
+        for (int i = 0; i < 6 && result.equals(Answer.NOT_READY); i++) result = find(photo, output);
         assertEquals(Answer.OK, result);
         find(photo, output);
         Bitmap p = BitmapFactory.decodeFile(photo.getPath()).copy(Bitmap.Config.ARGB_8888, true);
