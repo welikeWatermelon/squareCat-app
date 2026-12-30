@@ -17,6 +17,7 @@ namespace SquareCat.Core
                 case "DAILY_LIMIT_REACHED": return new AdoptionException(AdoptionError.LimitReached);
                 case "NOT_A_CAT": return new AdoptionException(AdoptionError.NotACat);
                 case "PHOTO_TOO_LARGE":
+                case "PHOTO_NOT_ALLOWED":
                 case "UNSUPPORTED_PHOTO": return new AdoptionException(AdoptionError.PhotoRejected);
                 case "SERVICE_LIMIT_REACHED": return new AdoptionException(AdoptionError.ServiceBusy);
                 case "ARTIST_UNAVAILABLE": return new AdoptionException(AdoptionError.ArtistUnavailable);

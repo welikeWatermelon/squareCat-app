@@ -29,6 +29,7 @@ namespace SquareCat.Tests
         [TestCase("DAILY_LIMIT_REACHED", AdoptionError.LimitReached)]
         [TestCase("NOT_A_CAT", AdoptionError.NotACat)]
         [TestCase("UNSUPPORTED_PHOTO", AdoptionError.PhotoRejected)]
+        [TestCase("PHOTO_NOT_ALLOWED", AdoptionError.PhotoRejected)]
         [TestCase("SERVICE_LIMIT_REACHED", AdoptionError.ServiceBusy)]
         [TestCase("ARTIST_UNAVAILABLE", AdoptionError.ArtistUnavailable)]
         [TestCase("SOMETHING_NEW", AdoptionError.Unknown)]
