@@ -37,6 +37,8 @@ namespace SquareCat.Core
         public const string CameraHint = "고양이가 가운데 오게 찍어 주세요";
         public const string Album = "사진첩";
         public const string CuttingOut = "고양이를 찾고 있어요";
+        public const string CutoutNotReady =
+            "고양이를 오려 내는 기능을 아직 내려받지 못했어요. 인터넷 연결을 확인하고 잠시 뒤에 다시 골라 주세요.";
         public const string CameraDeniedTitle = "카메라를 쓸 수 없어요";
         public const string CameraDeniedBody =
             "설정에서 카메라를 허용하면 바로 찍을 수 있어요. 사진첩에서 고르는 건 지금도 돼요.";
@@ -137,8 +139,12 @@ namespace SquareCat.Core
             "사진첩에서 고르거나 찍기만 하면 사진은 이 폰 밖으로 나가지 않아요. 배경을 지우는 일도 폰 안에서 해요.\n\n"
             + "빔을 쏘면 고양이에 맞춰 자른 사진 1장이 네모냥이 서버를 거쳐 Google Gemini로 가요. "
             + "촬영 위치와 날짜는 지우고 보내요. 이름과 만난 곳도 보내지 않아요.\n\n"
-            + "네모냥이 서버는 사진과 그린 얼굴을 저장하지 않아요. 하루에 쓴 빔의 수만 세요.\n\n"
-            + "만난 곳을 지도로 보여 줄 때는 그 자리의 지도를 받으려고 위치를 Apple 지도에 보내요.";
+            + "네모냥이 서버는 사진과 그린 얼굴을 저장하지 않아요. 하루에 쓴 빔의 수만 세요.";
+        public const string SendingToAppleMap =
+            "만난 곳을 지도로 보여 줄 때는 그 자리의 지도를 받으려고 위치를 Apple 지도에 보내요.";
+        public const string SendingToMlKit =
+            "배경은 Google ML Kit이 이 폰 안에서 지워요. 사진은 보내지 않지만, "
+            + "기능이 잘 도는지 보려고 폰 종류와 걸린 시간 같은 정보를 Google에 보내요.";
         public const string AiBody =
             "네모냥이의 얼굴과 무늬는 사진을 보고 AI(Google Gemini)가 그려요. 몸의 모양은 모두 같아요.\n\n"
             + "AI가 그리기 때문에 진짜 고양이와 조금 다를 수 있어요.";
