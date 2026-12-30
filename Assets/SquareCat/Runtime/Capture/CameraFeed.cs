@@ -13,8 +13,11 @@ namespace SquareCat
         private const int LongSide = 1920, ShortSide = 1080, Fps = 30;
         private const int SmallestRealFrame = 100; // 켜지기 전에는 16x16짜리 빈 그림이 온다.
 
+        private readonly IDevice _device;
         private WebCamTexture _texture;
         private bool _isDisposed;
+
+        public CameraFeed(IDevice device) => _device = device;
 
         public Texture Texture => _texture;
         public bool IsReady => _texture != null && _texture.isPlaying && _texture.width > SmallestRealFrame;
@@ -26,10 +29,9 @@ namespace SquareCat
         /// <summary>허락하지 않았거나 카메라가 없으면 false.</summary>
         public async Task<bool> StartAsync()
         {
-            if (!Application.HasUserAuthorization(UserAuthorization.WebCam))
-                await Application.RequestUserAuthorization(UserAuthorization.WebCam);
+            bool isAllowed = await _device.AllowCameraAsync();
             if (_isDisposed) return true; // 묻는 사이에 화면을 나갔다. 카메라를 켜지 않는다.
-            if (!Application.HasUserAuthorization(UserAuthorization.WebCam)) return false;
+            if (!isAllowed) return false;
 
             var devices = WebCamTexture.devices;
             if (devices.Length == 0) return false;

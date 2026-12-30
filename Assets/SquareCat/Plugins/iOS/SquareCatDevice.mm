@@ -1,4 +1,4 @@
-// 폰의 설정을 읽는다. 짝이 되는 C# 코드는 Runtime/Device/IosPhoneSettings.cs이다.
+// 폰의 설정을 읽는다. 짝이 되는 C# 코드는 Runtime/Device/IosDevice.cs이다.
 
 #if !__has_feature(objc_arc)
 #error "이 파일은 -fobjc-arc로 컴파일해야 한다. Editor/IosBuildSettings.cs가 설정한다."

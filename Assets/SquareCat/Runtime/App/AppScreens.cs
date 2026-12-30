@@ -23,7 +23,7 @@ namespace SquareCat
         public ParkView ShowPark()
         {
             var view = new ParkView(_app.Park, _app.Residents, _bring.Start, ShowAlbum, ShowMore, ShowDetail);
-            _router.Show(view);
+            _router.Show(view, _app.Device.Leave);
             MoveIn();
             return view;
         }
@@ -41,15 +41,15 @@ namespace SquareCat
         }
 
         private void ShowAlbum() => _router.Show(new AlbumView(
-            _app.Library, _app.Desk, ShowDetail, _bring.Shoot, () => ShowPark(), _bring.Start));
+            _app.Library, _app.Desk, ShowDetail, _bring.Shoot, () => ShowPark(), _bring.Start), () => ShowPark());
 
         private void ShowDetail(CatRecord cat)
         {
             DetailView view = null;
             view = new DetailView(
-                cat, _app.Library, _app.Maps, Surface, _app.Phone.IsDark,
+                cat, _app.Library, _app.Maps, Surface, _app.Device.IsDark,
                 ShowAlbum, () => AskDelete(cat), () => Edit(cat, view), () => DoMain(cat));
-            _router.Show(view);
+            _router.Show(view, ShowAlbum);
         }
 
         private void DoMain(CatRecord cat)
@@ -86,12 +86,14 @@ namespace SquareCat
             string privacy = _app.Config.PrivacyUrl;
             _router.Show(new MoreView(
                 () => ShowPark(),
-                () => Read(Texts.MoreSending, Texts.SendingBody),
+                () => Read(Texts.MoreSending, Texts.SendingBody + "\n\n" + _app.SendingNote),
                 () => Read(Texts.MoreAi, Texts.AiBody),
                 privacy.Length > 0 ? () => Application.OpenURL(privacy) : (Action)null,
-                () => Read(Texts.MoreLicenses, _app.Config.Assets.LicenseText)));
+                () => Read(Texts.MoreLicenses, _app.Config.Assets.LicenseText)),
+                () => ShowPark());
         }
 
-        private void Read(string title, string text) => _router.Show(new DocumentView(title, text, ShowMore));
+        private void Read(string title, string text) => 
+            _router.Show(new DocumentView(title, text, ShowMore), ShowMore);
     }
 }
