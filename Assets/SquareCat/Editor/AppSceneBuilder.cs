@@ -12,8 +12,10 @@ namespace SquareCat.EditorTools
     /// <summary>앱 장면과 필요한 설정 파일을 만들어 주는 메뉴. 손으로 배치할 것이 없다.</summary>
     public static class AppSceneBuilder
     {
+        public const string ScenePath = Folder + "/App.unity";
+
         private const string Root = "Assets/SquareCat", Folder = Root + "/Generated";
-        private const string ScenePath = Folder + "/App.unity", ConfigPath = Folder + "/AppConfig.asset";
+        private const string ConfigPath = Folder + "/AppConfig.asset";
         private const string SurfacePath = Folder + "/Surface.mat", GlowPath = Folder + "/Glow.mat";
         private const string PanelPath = Folder + "/Panel.asset", ThemePath = Folder + "/Theme.tss";
         private const string UiFolder = Root + "/Runtime/Ui";
@@ -97,7 +99,7 @@ namespace SquareCat.EditorTools
             return material;
         }
 
-        /// <summary>재질을 파일로 저장해 둬야 아이폰 빌드에 셰이더가 함께 들어간다.</summary>
+        /// <summary>재질을 파일로 저장해 둬야 폰 빌드에 셰이더가 함께 들어간다.</summary>
         private static Material LoadOrCreateMaterial(string path, string shader)
         {
             var material = AssetDatabase.LoadAssetAtPath<Material>(path);
