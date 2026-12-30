@@ -10,6 +10,7 @@ android {
 
     defaultConfig {
         applicationId 'com.squarecat.tests'
+        testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
         minSdk getProperty('unity.minSdkVersion') as int
         targetSdk getProperty('unity.compileSdkVersion') as int
     }
@@ -42,6 +43,9 @@ dependencies {
     testImplementation 'androidx.activity:activity:1.9.3'
     testImplementation 'androidx.exifinterface:exifinterface:1.4.2'
     testImplementation 'com.google.android.gms:play-services-mlkit-subject-segmentation:16.0.0-beta1'
+    androidTestImplementation 'androidx.test:runner:1.6.2'
+    androidTestImplementation 'androidx.test.ext:junit:1.2.1'
+    androidTestImplementation 'androidx.exifinterface:exifinterface:1.4.2'
     testImplementation 'junit:junit:4.13.2'
     testImplementation 'org.robolectric:robolectric:4.16.1'
 }
